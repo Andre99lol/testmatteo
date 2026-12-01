@@ -30,24 +30,88 @@
             revolut: {
                 label: 'Revolut',
                 icon: 'fa-bolt',
-                // ⚠️ Inserisci il tuo link Revolut (es. https://revolut.me/tuonome)
-                link: 'https://revolut.me/tuonome'
+                link: 'https://revolut.me/tuonome' // ⚠️ Sostituisci con il tuo link
             },
             paypal: {
                 label: 'PayPal',
                 icon: 'fa-paypal',
-                // ⚠️ Inserisci il tuo link PayPal.me (es. https://paypal.me/tuonome)
-                link: 'https://paypal.me/tuonome'
+                link: 'https://paypal.me/tuonome' // ⚠️ Sostituisci con il tuo link
             },
             satispay: {
                 label: 'Satispay',
                 icon: 'fa-mobile-screen-button',
-                // ⚠️ Inserisci il tuo link Satispay Business
-                link: 'https://web.satispay.com/download'
+                link: 'https://web.satispay.com/download' // ⚠️ Sostituisci con il tuo link
             }
         };
 
-        // Menu di default (usato solo la prima volta)
+        // ============================================
+        // CONFIGURAZIONE ORARI DI APERTURA
+        // 0 = Domenica, 1 = Lunedì, ... 6 = Sabato
+        // null = CHIUSO tutto il giorno
+        // ============================================
+        const OPENING_HOURS = {
+            0: { open: "09:00", close: "22:00" }, // Domenica
+            1: { open: "07:00", close: "23:00" }, // Lunedì
+            2: { open: "07:00", close: "23:00" }, // Martedì
+            3: { open: "07:00", close: "23:00" }, // Mercoledì
+            4: { open: "07:00", close: "23:00" }, // Giovedì
+            5: { open: "07:00", close: "23:00" }, // Venerdì
+            6: { open: "07:00", close: "23:00" }  // Sabato
+        };
+
+        // Override per test (null = usa orario reale)
+        let FORCE_STATUS = null;
+
+        function checkOpeningStatus() {
+            if (FORCE_STATUS === true) return { isOpen: true, schedule: { open: '00:00', close: '23:59' } };
+            if (FORCE_STATUS === false) return { isOpen: false, reason: 'Bar chiuso (modalità test).', nextOpen: null };
+
+            const now = new Date();
+            const day = now.getDay();
+            const schedule = OPENING_HOURS[day];
+
+            if (!schedule) {
+                return { isOpen: false, reason: 'Oggi il bar è chiuso.', nextOpen: getNextOpening(now) };
+            }
+
+            const [openH, openM] = schedule.open.split(':').map(Number);
+            const [closeH, closeM] = schedule.close.split(':').map(Number);
+            const openMinutes = openH * 60 + openM;
+            const closeMinutes = closeH * 60 + closeM;
+            const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+            if (closeMinutes < openMinutes) {
+                if (nowMinutes >= openMinutes || nowMinutes < closeMinutes) return { isOpen: true, schedule };
+            } else {
+                if (nowMinutes >= openMinutes && nowMinutes < closeMinutes) return { isOpen: true, schedule };
+            }
+
+            return {
+                isOpen: false,
+                reason: `Aperto dalle ${schedule.open} alle ${schedule.close}`,
+                nextOpen: getNextOpening(now)
+            };
+        }
+
+        function getNextOpening(fromDate) {
+            const now = new Date(fromDate);
+            for (let i = 0; i < 7; i++) {
+                const checkDate = new Date(now);
+                checkDate.setDate(now.getDate() + i);
+                const day = checkDate.getDay();
+                const schedule = OPENING_HOURS[day];
+                if (!schedule) continue;
+                const [openH, openM] = schedule.open.split(':').map(Number);
+                const openDate = new Date(checkDate);
+                openDate.setHours(openH, openM, 0, 0);
+                if (openDate > now) return openDate;
+            }
+            return null;
+        }
+
+        // ============================================
+        // MENU DEFAULT
+        // ============================================
         const DEFAULT_MENU = [
             {
                 category: 'Caffetteria',
@@ -96,19 +160,13 @@
             try {
                 const saved = localStorage.getItem(STORAGE_KEY);
                 if (saved) return JSON.parse(saved);
-            } catch (e) {
-                console.error('Errore lettura localStorage', e);
-            }
+            } catch (e) { console.error('Errore lettura localStorage', e); }
             return JSON.parse(JSON.stringify(DEFAULT_MENU));
         }
 
         function saveMenu() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(menuData));
-            } catch (e) {
-                console.error('Errore salvataggio', e);
-                sendOrderText('Errore nel salvataggio!');
-            }
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(menuData)); }
+            catch (e) { console.error('Errore salvataggio', e); sendOrderText('Errore nel salvataggio!'); }
         }
 
         let menuData = loadMenu();
@@ -126,13 +184,14 @@
     <div id="client-view" class="h-full flex flex-col">
         <header class="bg-white shadow-sm sticky top-0 z-20 px-4 py-3 flex items-center justify-between">
             <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-md">
+                <div id="header-logo" class="w-10 h-10 rounded-full bg-slate-400 text-white flex items-center justify-center font-bold text-lg shadow-md">
                     <i class="fa-solid fa-mug-saucer"></i>
                 </div>
                 <div>
                     <h1 class="font-bold text-lg leading-tight text-slate-900">Bar Centrale</h1>
-                    <p class="text-xs text-emerald-600 font-medium flex items-center gap-1">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aperto • Ordina al tavolo
+                    <p id="header-status" class="text-xs text-slate-500 font-medium flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span>Caricamento...</span>
                     </p>
                 </div>
             </div>
@@ -146,11 +205,24 @@
             </div>
         </header>
 
+        <!-- Banner chiusura -->
+        <div id="closed-banner" class="hidden bg-red-50 border-b border-red-200 px-4 py-3">
+            <div class="max-w-md mx-auto flex items-start gap-3">
+                <div class="w-9 h-9 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid fa-clock"></i>
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm font-bold text-red-800">Bar chiuso</p>
+                    <p id="closed-banner-text" class="text-xs text-red-600 mt-0.5 leading-relaxed"></p>
+                </div>
+            </div>
+        </div>
+
         <nav class="bg-white border-b border-slate-200 sticky top-[61px] z-10 px-4 py-2 overflow-x-auto hide-scrollbar flex space-x-2">
             <!-- Categories injected via JS -->
         </nav>
 
-        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-96 overflow-y-auto" id="menu-container">
+        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-[420px] overflow-y-auto" id="menu-container">
             <!-- Products injected via JS -->
         </main>
 
@@ -162,7 +234,7 @@
                 </div>
                 <span id="cart-total-price" class="text-xl font-extrabold text-emerald-600">€0.00</span>
             </div>
-            
+
             <div class="grid grid-cols-2 gap-2 mb-3">
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">NUMERO TAVOLO *</label>
@@ -223,6 +295,19 @@
         </header>
 
         <main class="flex-1 max-w-2xl w-full mx-auto p-4 pb-10 overflow-y-auto">
+            <!-- Test orario -->
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 text-xs text-amber-800">
+                    <i class="fa-solid fa-flask"></i>
+                    <span id="admin-time-status">Stato: calcolo...</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="forceOpenForTest()" class="text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1.5 rounded-lg">Forza Aperto</button>
+                    <button onclick="forceClosedForTest()" class="text-[11px] bg-red-600 hover:bg-red-700 text-white font-bold px-2.5 py-1.5 rounded-lg">Forza Chiuso</button>
+                    <button onclick="clearForceTest()" class="text-[11px] bg-slate-600 hover:bg-slate-700 text-white font-bold px-2.5 py-1.5 rounded-lg">Reset</button>
+                </div>
+            </div>
+
             <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm">
                 <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
                     <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
@@ -336,10 +421,11 @@
 
     <script>
         // ============================================
-        // STATO CARRELLO
+        // STATO
         // ============================================
         const cart = {};
         let selectedPayment = null;
+        let selectedIcon = 'fa-mug-hot';
 
         // ============================================
         // INIT
@@ -347,7 +433,63 @@
         document.addEventListener('DOMContentLoaded', () => {
             renderCategoriesNav();
             renderMenu();
+            updateOpeningStatus();
+            setInterval(updateOpeningStatus, 60000);
         });
+
+        // ============================================
+        // STATO APERTURA
+        // ============================================
+        function updateOpeningStatus() {
+            const status = checkOpeningStatus();
+            const headerStatus = document.getElementById('header-status');
+            const headerLogo = document.getElementById('header-logo');
+            const banner = document.getElementById('closed-banner');
+            const bannerText = document.getElementById('closed-banner-text');
+            const cartBar = document.getElementById('cart-bar');
+
+            if (status.isOpen) {
+                headerStatus.className = 'text-xs text-emerald-600 font-medium flex items-center gap-1';
+                headerStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aperto • Ordina al tavolo`;
+                headerLogo.className = 'w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-md';
+                banner.classList.add('hidden');
+                if (Object.keys(cart).length > 0) cartBar.classList.remove('translate-y-full');
+            } else {
+                headerStatus.className = 'text-xs text-red-600 font-medium flex items-center gap-1';
+                headerStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span> Chiuso • Ordini sospesi`;
+                headerLogo.className = 'w-10 h-10 rounded-full bg-slate-400 text-white flex items-center justify-center font-bold text-lg shadow-md';
+
+                let msg = status.reason || 'Il bar è chiuso.';
+                if (status.nextOpen) {
+                    const next = status.nextOpen;
+                    const giorni = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+                    const oggi = new Date();
+                    const isOggi = next.toDateString() === oggi.toDateString();
+                    const quando = isOggi ? 'oggi' : giorni[next.getDay()];
+                    const ora = next.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+                    msg += ` Riapriamo ${quando} alle ${ora}.`;
+                }
+                bannerText.textContent = msg;
+                banner.classList.remove('hidden');
+                cartBar.classList.add('translate-y-full');
+            }
+            updateAdminTimeStatus();
+        }
+
+        function updateAdminTimeStatus() {
+            const el = document.getElementById('admin-time-status');
+            if (!el) return;
+            const s = checkOpeningStatus();
+            if (FORCE_STATUS !== null) {
+                el.textContent = `Stato: ${FORCE_STATUS ? 'APERTO' : 'CHIUSO'} (forzato)`;
+            } else {
+                el.textContent = `Stato reale: ${s.isOpen ? 'APERTO' : 'CHIUSO'} — ${s.isOpen ? s.schedule.open + '–' + s.schedule.close : (s.reason || '')}`;
+            }
+        }
+
+        function forceOpenForTest() { FORCE_STATUS = true; updateOpeningStatus(); }
+        function forceClosedForTest() { FORCE_STATUS = false; updateOpeningStatus(); }
+        function clearForceTest() { FORCE_STATUS = null; updateOpeningStatus(); }
 
         // ============================================
         // RENDER CLIENTE
@@ -398,449 +540,4 @@
                                     <span class="text-sm font-bold text-emerald-600 mt-1 inline-block">€${item.price.toFixed(2)}</span>
                                 </div>
                                 <div class="flex items-center space-x-2 bg-slate-50 p-1 rounded-xl border border-slate-200">
-                                    <button onclick="updateQuantity(${item.id}, -1)" class="w-8 h-8 rounded-lg bg-white shadow-sm text-slate-700 flex items-center justify-center font-bold text-sm active:scale-95 transition">
-                                        <i class="fa-solid fa-minus text-xs"></i>
-                                    </button>
-                                    <span id="qty-${item.id}" class="w-6 text-center text-sm font-bold text-slate-800">${cart[item.id] || 0}</span>
-                                    <button onclick="updateQuantity(${item.id}, 1)" class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm active:scale-95 transition">
-                                        <i class="fa-solid fa-plus text-xs"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function updateQuantity(itemId, change) {
-            if (!cart[itemId]) cart[itemId] = 0;
-            cart[itemId] += change;
-            if (cart[itemId] < 0) cart[itemId] = 0;
-            if (cart[itemId] === 0) delete cart[itemId];
-
-            const qtySpan = document.getElementById(`qty-${itemId}`);
-            if(qtySpan) qtySpan.textContent = cart[itemId] || 0;
-            updateCartSummary();
-        }
-
-        function updateCartSummary() {
-            let totalItems = 0;
-            let totalPrice = 0;
-            for (const [id, qty] of Object.entries(cart)) {
-                const item = findItemById(Number(id));
-                if (item) {
-                    totalItems += qty;
-                    totalPrice += item.price * qty;
-                }
-            }
-            const cartBar = document.getElementById('cart-bar');
-            document.getElementById('cart-item-count').textContent = `${totalItems} prodott${totalItems === 1 ? 'o' : 'i'}`;
-            document.getElementById('cart-total-price').textContent = `€${totalPrice.toFixed(2)}`;
-            if (totalItems > 0) cartBar.classList.remove('translate-y-full');
-            else cartBar.classList.add('translate-y-full');
-        }
-
-        function findItemById(id) {
-            for (const cat of menuData) {
-                const found = cat.items.find(i => i.id === id);
-                if (found) return found;
-            }
-            return null;
-        }
-
-        // ============================================
-        // PAGAMENTO
-        // ============================================
-        function selectPayment(method) {
-            selectedPayment = method;
-            document.querySelectorAll('.payment-btn').forEach(btn => {
-                if (btn.dataset.payment === method) {
-                    btn.className = 'payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition text-[11px] font-semibold';
-                } else {
-                    btn.className = 'payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100';
-                }
-            });
-        }
-
-        // ============================================
-        // TOAST
-        // ============================================
-        function sendOrderText(text) {
-            const toast = document.getElementById('toast');
-            toast.textContent = text;
-            toast.style.opacity = '1';
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
-        }
-
-        // ============================================
-        // INVIO ORDINE
-        // ============================================
-        function sendOrderToWhatsApp() {
-            const table = document.getElementById('table-input').value.trim();
-            const name = document.getElementById('name-input').value.trim();
-
-            if (Object.keys(cart).length === 0) {
-                sendOrderText('Aggiungi almeno un prodotto all\'ordine!');
-                return;
-            }
-            if (!table) {
-                sendOrderText('Inserisci il numero del tavolo!');
-                document.getElementById('table-input').focus();
-                return;
-            }
-            if (!name) {
-                sendOrderText('Inserisci il tuo nome!');
-                document.getElementById('name-input').focus();
-                return;
-            }
-            if (!selectedPayment) {
-                sendOrderText('Seleziona un metodo di pagamento!');
-                return;
-            }
-
-            let message = `🚀 *NUOVO ORDINE AL BAR* 🚀\n\n`;
-            message += `📍 *Tavolo:* ${table}\n`;
-            message += `👤 *Cliente:* ${name}\n\n`;
-            message += `📋 *Dettaglio ordine:*\n`;
-
-            let totalPrice = 0;
-            for (const [id, qty] of Object.entries(cart)) {
-                const item = findItemById(Number(id));
-                if (item) {
-                    const subtotal = item.price * qty;
-                    totalPrice += subtotal;
-                    message += `• ${qty}x ${item.name} (€${subtotal.toFixed(2)})\n`;
-                }
-            }
-            message += `\n💰 *TOTALE:* €${totalPrice.toFixed(2)}\n`;
-            message += `💳 *Pagamento:* ${PAYMENT_METHODS[selectedPayment].label}`;
-
-            const encodedMessage = encodeURIComponent(message);
-            const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
-            window.open(whatsappUrl, '_blank');
-
-            // Apri link pagamento dopo un attimo
-            const payInfo = PAYMENT_METHODS[selectedPayment];
-            setTimeout(() => {
-                if (payInfo.link && !payInfo.link.includes('tuonome')) {
-                    window.open(payInfo.link, '_blank');
-                    sendOrderText(`Completa il pagamento su ${payInfo.label}!`);
-                } else {
-                    sendOrderText(`⚠️ Configura il link ${payInfo.label} nello script.`);
-                }
-            }, 800);
-        }
-
-        // ============================================
-        // MODAL INFO
-        // ============================================
-        function openInfoModal() { document.getElementById('info-modal').classList.remove('hidden'); }
-        function closeInfoModal() { document.getElementById('info-modal').classList.add('hidden'); }
-
-        // ============================================
-        // ADMIN: LOGIN / LOGOUT
-        // ============================================
-        function openAdminLogin() {
-            document.getElementById('admin-login-error').classList.add('hidden');
-            document.getElementById('admin-password-input').value = '';
-            document.getElementById('admin-login-modal').classList.remove('hidden');
-            setTimeout(() => document.getElementById('admin-password-input').focus(), 100);
-        }
-        function closeAdminLogin() {
-            document.getElementById('admin-login-modal').classList.add('hidden');
-        }
-        function checkAdminPassword() {
-            const pwd = document.getElementById('admin-password-input').value;
-            if (pwd === ADMIN_PASSWORD) {
-                closeAdminLogin();
-                showAdminView();
-            } else {
-                document.getElementById('admin-login-error').classList.remove('hidden');
-            }
-        }
-        function showAdminView() {
-            document.getElementById('client-view').classList.add('hidden');
-            document.getElementById('admin-view').classList.remove('hidden');
-            renderAdmin();
-        }
-        function logoutAdmin() {
-            document.getElementById('admin-view').classList.add('hidden');
-            document.getElementById('client-view').classList.remove('hidden');
-            renderCategoriesNav();
-            renderMenu();
-            updateCartSummary();
-        }
-
-        // ============================================
-        // ADMIN: RENDER
-        // ============================================
-        function renderAdmin() {
-            renderAdminCategories();
-            renderAdminProducts();
-        }
-
-        function renderAdminCategories() {
-            const container = document.getElementById('admin-categories-list');
-            if (menuData.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 italic">Nessuna categoria. Creane una!</p>`;
-                return;
-            }
-            container.innerHTML = menuData.map((cat, idx) => `
-                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid ${cat.icon} text-emerald-600"></i>
-                        <span class="text-sm font-semibold text-slate-800">${escapeHtml(cat.category)}</span>
-                        <span class="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-full">${cat.items.length}</span>
-                    </div>
-                    <div class="flex items-center space-x-1">
-                        <button onclick="openCategoryModal(${idx})" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center justify-center" title="Modifica">
-                            <i class="fa-solid fa-pen text-xs"></i>
-                        </button>
-                        <button onclick="deleteCategory(${idx})" class="w-8 h-8 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 flex items-center justify-center" title="Elimina">
-                            <i class="fa-solid fa-trash text-xs"></i>
-                        </button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function renderAdminProducts() {
-            const container = document.getElementById('admin-products-list');
-            if (menuData.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 italic">Crea prima una categoria.</p>`;
-                return;
-            }
-            let html = '';
-            menuData.forEach((cat) => {
-                html += `<div class="mb-4">
-                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                        <i class="fa-solid ${cat.icon} text-emerald-600"></i> ${escapeHtml(cat.category)}
-                    </h3>`;
-                if (cat.items.length === 0) {
-                    html += `<p class="text-xs text-slate-400 italic px-1 mb-2">Nessun prodotto.</p>`;
-                } else {
-                    cat.items.forEach(item => {
-                        html += `<div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 mb-2">
-                            <div class="flex-1 min-w-0">
-                                <div class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</div>
-                                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.description || '')}</div>
-                            </div>
-                            <div class="flex items-center gap-2 ml-2">
-                                <span class="text-sm font-bold text-emerald-600 whitespace-nowrap">€${item.price.toFixed(2)}</span>
-                                <button onclick="openProductModal(${item.id})" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center justify-center" title="Modifica">
-                                    <i class="fa-solid fa-pen text-xs"></i>
-                                </button>
-                                <button onclick="deleteProduct(${item.id})" class="w-8 h-8 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 flex items-center justify-center" title="Elimina">
-                                    <i class="fa-solid fa-trash text-xs"></i>
-                                </button>
-                            </div>
-                        </div>`;
-                    });
-                }
-                html += `</div>`;
-            });
-            container.innerHTML = html;
-        }
-
-        // ============================================
-        // ADMIN: CATEGORIE
-        // ============================================
-        let selectedIcon = 'fa-mug-hot';
-
-        function renderIconPicker(currentIcon) {
-            selectedIcon = currentIcon || AVAILABLE_ICONS[0];
-            const picker = document.getElementById('icon-picker');
-            picker.innerHTML = AVAILABLE_ICONS.map(icon => `
-                <button type="button" onclick="selectIcon('${icon}')" data-icon="${icon}"
-                    class="icon-option w-full aspect-square rounded-lg border flex items-center justify-center text-slate-600 transition ${icon === selectedIcon ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
-                    <i class="fa-solid ${icon}"></i>
-                </button>
-            `).join('');
-        }
-
-        function selectIcon(icon) {
-            selectedIcon = icon;
-            document.querySelectorAll('.icon-option').forEach(btn => {
-                if (btn.dataset.icon === icon) {
-                    btn.className = 'icon-option w-full aspect-square rounded-lg border flex items-center justify-center transition bg-emerald-600 text-white border-emerald-600';
-                } else {
-                    btn.className = 'icon-option w-full aspect-square rounded-lg border flex items-center justify-center transition bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100';
-                }
-            });
-        }
-
-        function openCategoryModal(idx = -1) {
-            document.getElementById('category-edit-index').value = idx;
-            document.getElementById('category-modal-title').textContent = idx >= 0 ? 'Modifica Categoria' : 'Nuova Categoria';
-            const nameInput = document.getElementById('category-name-input');
-            if (idx >= 0) {
-                nameInput.value = menuData[idx].category;
-                renderIconPicker(menuData[idx].icon);
-            } else {
-                nameInput.value = '';
-                renderIconPicker(AVAILABLE_ICONS[0]);
-            }
-            document.getElementById('category-modal').classList.remove('hidden');
-            setTimeout(() => nameInput.focus(), 100);
-        }
-        function closeCategoryModal() {
-            document.getElementById('category-modal').classList.add('hidden');
-        }
-
-        function saveCategory() {
-            const idx = parseInt(document.getElementById('category-edit-index').value);
-            const name = document.getElementById('category-name-input').value.trim();
-            if (!name) { sendOrderText('Inserisci il nome della categoria!'); return; }
-
-            const duplicate = menuData.some((c, i) => i !== idx && c.category.toLowerCase() === name.toLowerCase());
-            if (duplicate) { sendOrderText('Esiste già una categoria con questo nome!'); return; }
-
-            if (idx >= 0) {
-                menuData[idx].category = name;
-                menuData[idx].icon = selectedIcon;
-            } else {
-                menuData.push({ category: name, icon: selectedIcon, items: [] });
-            }
-            saveMenu();
-            closeCategoryModal();
-            renderAdmin();
-            sendOrderText('Categoria salvata ✓');
-        }
-
-        function deleteCategory(idx) {
-            if (!confirm(`Eliminare la categoria "${menuData[idx].category}" e tutti i suoi prodotti?`)) return;
-            menuData.splice(idx, 1);
-            saveMenu();
-            renderAdmin();
-            sendOrderText('Categoria eliminata');
-        }
-
-        // ============================================
-        // ADMIN: PRODOTTI
-        // ============================================
-        function openProductModal(itemId = null) {
-            const modal = document.getElementById('product-modal');
-            const title = document.getElementById('product-modal-title');
-            const catSelect = document.getElementById('product-category-select');
-            const nameInput = document.getElementById('product-name-input');
-            const descInput = document.getElementById('product-desc-input');
-            const priceInput = document.getElementById('product-price-input');
-
-            if (menuData.length === 0) {
-                sendOrderText('Crea prima una categoria!');
-                return;
-            }
-
-            catSelect.innerHTML = menuData.map((cat, i) => 
-                `<option value="${i}">${escapeHtml(cat.category)}</option>`
-            ).join('');
-
-            if (itemId !== null) {
-                let foundItem = null, foundCatIdx = -1;
-                menuData.forEach((cat, ci) => {
-                    const it = cat.items.find(i => i.id === itemId);
-                    if (it) { foundItem = it; foundCatIdx = ci; }
-                });
-                if (!foundItem) return;
-                title.textContent = 'Modifica Prodotto';
-                document.getElementById('product-edit-id').value = itemId;
-                catSelect.value = foundCatIdx;
-                nameInput.value = foundItem.name;
-                descInput.value = foundItem.description || '';
-                priceInput.value = foundItem.price;
-            } else {
-                title.textContent = 'Nuovo Prodotto';
-                document.getElementById('product-edit-id').value = '';
-                nameInput.value = '';
-                descInput.value = '';
-                priceInput.value = '';
-            }
-            modal.classList.remove('hidden');
-            setTimeout(() => nameInput.focus(), 100);
-        }
-        function closeProductModal() {
-            document.getElementById('product-modal').classList.add('hidden');
-        }
-
-        function saveProduct() {
-            const itemId = document.getElementById('product-edit-id').value;
-            const catIdx = parseInt(document.getElementById('product-category-select').value);
-            const name = document.getElementById('product-name-input').value.trim();
-            const desc = document.getElementById('product-desc-input').value.trim();
-            const price = parseFloat(document.getElementById('product-price-input').value);
-
-            if (!name) { sendOrderText('Inserisci il nome del prodotto!'); return; }
-            if (isNaN(price) || price < 0) { sendOrderText('Inserisci un prezzo valido!'); return; }
-            if (isNaN(catIdx) || !menuData[catIdx]) { sendOrderText('Seleziona una categoria valida!'); return; }
-
-            if (itemId) {
-                let oldCatIdx = -1, oldItemIdx = -1;
-                menuData.forEach((cat, ci) => {
-                    const ii = cat.items.findIndex(i => i.id === Number(itemId));
-                    if (ii >= 0) { oldCatIdx = ci; oldItemIdx = ii; }
-                });
-                if (oldCatIdx >= 0) {
-                    const item = menuData[oldCatIdx].items[oldItemIdx];
-                    item.name = name;
-                    item.description = desc;
-                    item.price = price;
-                    if (oldCatIdx !== catIdx) {
-                        menuData[oldCatIdx].items.splice(oldItemIdx, 1);
-                        menuData[catIdx].items.push(item);
-                    }
-                }
-            } else {
-                const newId = generateNewId();
-                menuData[catIdx].items.push({
-                    id: newId,
-                    name: name,
-                    description: desc,
-                    price: price
-                });
-            }
-            saveMenu();
-            closeProductModal();
-            renderAdmin();
-            sendOrderText('Prodotto salvato ✓');
-        }
-
-        function deleteProduct(itemId) {
-            let catIdx = -1, itemIdx = -1;
-            menuData.forEach((cat, ci) => {
-                const ii = cat.items.findIndex(i => i.id === itemId);
-                if (ii >= 0) { catIdx = ci; itemIdx = ii; }
-            });
-            if (catIdx < 0) return;
-            const item = menuData[catIdx].items[itemIdx];
-            if (!confirm(`Eliminare il prodotto "${item.name}"?`)) return;
-            menuData[catIdx].items.splice(itemIdx, 1);
-            delete cart[itemId];
-            saveMenu();
-            renderAdmin();
-            sendOrderText('Prodotto eliminato');
-        }
-
-        function generateNewId() {
-            let maxId = 0;
-            menuData.forEach(cat => cat.items.forEach(i => { if (i.id > maxId) maxId = i.id; }));
-            return maxId + 1;
-        }
-
-        // ============================================
-        // UTILITY
-        // ============================================
-        function escapeHtml(str) {
-            return String(str).replace(/[&<>"']/g, m => ({
-                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-            }[m]));
-        }
-        function escapeAttr(str) {
-            return String(str).replace(/[&<>"']/g, m => ({
-                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-            }[m]));
-        }
-    </script>
-</body>
-</html>
+                                    <button onclick="updateQuantity(${item
