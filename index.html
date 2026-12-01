@@ -4,11 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bar Centrale - Menu Digitale</title>
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Inter Font -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- FontAwesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body { font-family: 'Inter', sans-serif; }
@@ -19,10 +16,15 @@
 <body class="bg-slate-100 text-slate-800 h-full flex flex-col antialiased">
 
     <script>
-        // CONFIGURAZIONE: Inserisci qui il numero WhatsApp del bar (formato internazionale senza +, es: 393331234567)
-        const WHATSAPP_NUMBER = '393331234567';
+        // ============================================
+        // CONFIGURAZIONE
+        // ============================================
+        const WHATSAPP_NUMBER = '393331234567'; // Numero WhatsApp bar
+        const ADMIN_PASSWORD = 'admin123';       // ⚠️ CAMBIA QUESTA PASSWORD!
+        const STORAGE_KEY = 'bar_centrale_menu_v1';
 
-        const menuData = [
+        // Menu di default (usato solo la prima volta)
+        const DEFAULT_MENU = [
             {
                 category: 'Caffetteria',
                 icon: 'fa-mug-hot',
@@ -62,65 +64,161 @@
                 ]
             }
         ];
+
+        // ============================================
+        // STORAGE: caricamento e salvataggio menu
+        // ============================================
+        function loadMenu() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) return JSON.parse(saved);
+            } catch (e) {
+                console.error('Errore lettura localStorage', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_MENU));
+        }
+
+        function saveMenu() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(menuData));
+            } catch (e) {
+                console.error('Errore salvataggio', e);
+                sendOrderText('Errore nel salvataggio!');
+            }
+        }
+
+        // Menu attivo (caricato da localStorage o default)
+        let menuData = loadMenu();
+
+        // Icone disponibili per le categorie
+        const AVAILABLE_ICONS = [
+            'fa-mug-hot', 'fa-bottle-water', 'fa-burger', 'fa-cookie-bite',
+            'fa-pizza-slice', 'fa-wine-glass', 'fa-beer-mug-empty', 'fa-ice-cream',
+            'fa-croissant', 'fa-martini-glass', 'fa-glass-water', 'fa-utensils'
+        ];
     </script>
 
-    <header class="bg-white shadow-sm sticky top-0 z-20 px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-md">
-                <i class="fa-solid fa-mug-saucer"></i>
+    <!-- ============================================ -->
+    <!-- VISTA CLIENTE -->
+    <!-- ============================================ -->
+    <div id="client-view" class="h-full flex flex-col">
+        <header class="bg-white shadow-sm sticky top-0 z-20 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-md">
+                    <i class="fa-solid fa-mug-saucer"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight text-slate-900">Bar Centrale</h1>
+                    <p class="text-xs text-emerald-600 font-medium flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aperto • Ordina al tavolo
+                    </p>
+                </div>
             </div>
-            <div>
-                <h1 class="font-bold text-lg leading-tight text-slate-900">Bar Centrale</h1>
-                <p class="text-xs text-emerald-600 font-medium flex items-center gap-1">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aperto • Ordina al tavolo
-                </p>
+            <div class="flex items-center space-x-1">
+                <button onclick="openAdminLogin()" class="text-slate-400 hover:text-slate-700 p-2 rounded-full" title="Area Admin">
+                    <i class="fa-solid fa-lock text-lg"></i>
+                </button>
+                <button onclick="openInfoModal()" class="text-slate-500 hover:text-slate-800 p-2 rounded-full">
+                    <i class="fa-solid fa-circle-info text-xl"></i>
+                </button>
             </div>
+        </header>
+
+        <nav class="bg-white border-b border-slate-200 sticky top-[61px] z-10 px-4 py-2 overflow-x-auto hide-scrollbar flex space-x-2">
+            <!-- Categories injected via JS -->
+        </nav>
+
+        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-32 overflow-y-auto" id="menu-container">
+            <!-- Products injected via JS -->
+        </main>
+
+        <div id="cart-bar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg p-4 z-30 transition-transform duration-300 transform translate-y-full max-w-md mx-auto rounded-t-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <span class="text-xs text-slate-500 block">Il tuo ordine</span>
+                    <span id="cart-item-count" class="font-bold text-slate-800">0 prodotti</span>
+                </div>
+                <span id="cart-total-price" class="text-xl font-extrabold text-emerald-600">€0.00</span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">NUMERO TAVOLO *</label>
+                    <input type="number" id="table-input" placeholder="Es. 4" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">NOME CLIENTE *</label>
+                    <input type="text" id="name-input" placeholder="Es. Mario" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+
+            <button onclick="sendOrderToWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition active:scale-[0.98]">
+                <i class="fa-brands fa-whatsapp text-xl"></i>
+                <span>Invia Ordine su WhatsApp</span>
+            </button>
         </div>
-        <button onclick="openInfoModal()" class="text-slate-500 hover:text-slate-800 p-2 rounded-full">
-            <i class="fa-solid fa-circle-info text-xl"></i>
-        </button>
-    </header>
-
-    <nav class="bg-white border-b border-slate-200 sticky top-[61px] z-10 px-4 py-2 overflow-x-auto hide-scrollbar flex space-x-2">
-        <!-- Categories injected via JS -->
-    </nav>
-
-    <main class="flex-1 max-w-md w-full mx-auto p-4 pb-32 overflow-y-auto" id="menu-container">
-        <!-- Products injected via JS -->
-    </main>
-
-    <div id="cart-bar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg p-4 z-30 transition-transform duration-300 transform translate-y-full max-w-md mx-auto rounded-t-2xl">
-        <div class="flex items-center justify-between mb-3">
-            <div>
-                <span class="text-xs text-slate-500 block">Il tuo ordine</span>
-                <span id="cart-item-count" class="font-bold text-slate-800">0 prodotti</span>
-            </div>
-            <span id="cart-total-price" class="text-xl font-extrabold text-emerald-600">€0.00</span>
-        </div>
-        
-        <div class="grid grid-cols-2 gap-2 mb-3">
-            <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">NUMERO TAVOLO *</label>
-                <input type="number" id="table-input" placeholder="Es. 4" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            </div>
-            <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">NOME CLIENTE *</label>
-                <input type="text" id="name-input" placeholder="Es. Mario" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            </div>
-        </div>
-
-        <button onclick="sendOrderToWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition active:scale-[0.98]">
-            <i class="fa-brands fa-whatsapp text-xl"></i>
-            <span>Invia Ordine su WhatsApp</span>
-        </button>
     </div>
 
-    <div id="toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    <!-- ============================================ -->
+    <!-- VISTA ADMIN -->
+    <!-- ============================================ -->
+    <div id="admin-view" class="hidden h-full flex flex-col">
+        <header class="bg-slate-900 text-white shadow-md sticky top-0 z-20 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base leading-tight">Pannello Admin</h1>
+                    <p class="text-xs text-emerald-300">Gestione Menu</p>
+                </div>
+            </div>
+            <button onclick="logoutAdmin()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center space-x-1.5 transition">
+                <i class="fa-solid fa-right-from-bracket"></i><span>Esci</span>
+            </button>
+        </header>
+
+        <main class="flex-1 max-w-2xl w-full mx-auto p-4 pb-10 overflow-y-auto">
+            <!-- Azioni globali -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                    <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-emerald-600"></i> Categorie
+                    </h2>
+                    <button onclick="openCategoryModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center space-x-1.5 transition">
+                        <i class="fa-solid fa-plus"></i><span>Nuova Categoria</span>
+                    </button>
+                </div>
+                <div id="admin-categories-list" class="space-y-2"></div>
+            </div>
+
+            <!-- Lista prodotti per categoria -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                    <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-box-open text-emerald-600"></i> Prodotti
+                    </h2>
+                    <button onclick="openProductModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center space-x-1.5 transition">
+                        <i class="fa-solid fa-plus"></i><span>Nuovo Prodotto</span>
+                    </button>
+                </div>
+                <div id="admin-products-list" class="space-y-2"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- MODALI -->
+    <!-- ============================================ -->
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-[60] max-w-[90%] text-center">
         Messaggio di notifica
     </div>
 
+    <!-- Modal info cliente -->
     <div id="info-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative animate-in fade-in zoom-in duration-200">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative">
             <h3 class="font-bold text-lg text-slate-900 mb-2">Come ordinare</h3>
             <p class="text-sm text-slate-600 mb-4 leading-relaxed">
                 1. Sfoglia il menu e seleziona i prodotti.<br>
@@ -131,28 +229,107 @@
         </div>
     </div>
 
+    <!-- Modal login admin -->
+    <div id="admin-login-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-slate-900 leading-tight">Accesso Admin</h3>
+                    <p class="text-xs text-slate-500">Inserisci la password</p>
+                </div>
+            </div>
+            <input type="password" id="admin-password-input" placeholder="Password" autocomplete="off"
+                class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                onkeydown="if(event.key==='Enter') checkAdminPassword()">
+            <p id="admin-login-error" class="text-xs text-red-600 mb-3 hidden">Password errata. Riprova.</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closeAdminLogin()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Annulla</button>
+                <button onclick="checkAdminPassword()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm">Accedi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal categoria (crea/modifica) -->
+    <div id="category-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative">
+            <h3 id="category-modal-title" class="font-bold text-lg text-slate-900 mb-4">Nuova Categoria</h3>
+            <input type="hidden" id="category-edit-index" value="-1">
+
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">NOME CATEGORIA *</label>
+            <input type="text" id="category-name-input" placeholder="Es. Cocktail" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">ICONA</label>
+            <div id="icon-picker" class="grid grid-cols-6 gap-2 mb-4"></div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closeCategoryModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Annulla</button>
+                <button onclick="saveCategory()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm">Salva</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal prodotto (crea/modifica) -->
+    <div id="product-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative max-h-[90vh] overflow-y-auto">
+            <h3 id="product-modal-title" class="font-bold text-lg text-slate-900 mb-4">Nuovo Prodotto</h3>
+            <input type="hidden" id="product-edit-id" value="">
+            <input type="hidden" id="product-edit-cat" value="">
+
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">CATEGORIA *</label>
+            <select id="product-category-select" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">NOME PRODOTTO *</label>
+            <input type="text" id="product-name-input" placeholder="Es. Mojito" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">DESCRIZIONE</label>
+            <input type="text" id="product-desc-input" placeholder="Es. Rum, menta, lime" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">PREZZO (€) *</label>
+            <input type="number" step="0.01" min="0" id="product-price-input" placeholder="Es. 5.50" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closeProductModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Annulla</button>
+                <button onclick="saveProduct()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm">Salva</button>
+            </div>
+        </div>
+    </div>
+
     <script>
-        // Stato del carrello (chiave: itemId, valore: quantità)
+        // ============================================
+        // STATO CARRELLO CLIENTE
+        // ============================================
         const cart = {};
 
-        // Inizializzazione pagina
+        // ============================================
+        // INIT
+        // ============================================
         document.addEventListener('DOMContentLoaded', () => {
             renderCategoriesNav();
             renderMenu();
         });
 
+        // ============================================
+        // RENDER CLIENTE
+        // ============================================
         function renderCategoriesNav() {
-            const nav = document.querySelector('nav');
+            const nav = document.querySelector('#client-view nav');
+            if (!nav) return;
+            if (menuData.length === 0) {
+                nav.innerHTML = '';
+                return;
+            }
             nav.innerHTML = menuData.map((cat, index) => `
-                <button onclick="filterCategory('${cat.category}')" class="category-btn flex items-center space-x-2 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition ${index === 0 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                <button onclick="filterCategory('${escapeAttr(cat.category)}')" class="category-btn flex items-center space-x-2 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition ${index === 0 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
                     <i class="fa-solid ${cat.icon}"></i>
-                    <span>${cat.category}</span>
+                    <span>${escapeHtml(cat.category)}</span>
                 </button>
             `).join('');
         }
 
         function filterCategory(categoryName) {
-            // Aggiorna classi bottoni categoria
             document.querySelectorAll('.category-btn').forEach(btn => {
                 if(btn.textContent.trim().includes(categoryName)) {
                     btn.className = 'category-btn flex items-center space-x-2 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition bg-emerald-600 text-white shadow-sm';
@@ -160,34 +337,37 @@
                     btn.className = 'category-btn flex items-center space-x-2 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition bg-slate-100 text-slate-600 hover:bg-slate-200';
                 }
             });
-
             const element = document.getElementById(`cat-${categoryName}`);
-            if(element) {
-                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            if(element) element.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function renderMenu() {
             const container = document.getElementById('menu-container');
+            if (menuData.length === 0) {
+                container.innerHTML = `<div class="text-center text-slate-500 text-sm py-10">Il menu è vuoto.</div>`;
+                return;
+            }
             container.innerHTML = menuData.map(cat => `
-                <div id="cat-${cat.category}" class="mb-8">
+                <div id="cat-${escapeAttr(cat.category)}" class="mb-8">
                     <h2 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
-                        <i class="fa-solid ${cat.icon} text-emerald-600"></i> ${cat.category}
+                        <i class="fa-solid ${cat.icon} text-emerald-600"></i> ${escapeHtml(cat.category)}
                     </h2>
                     <div class="space-y-3">
-                        ${cat.items.map(item => `
-                            <div class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200/60 flex items-center justify-between gap-3">
+                        ${cat.items.length === 0 
+                            ? `<p class="text-xs text-slate-400 italic px-1">Nessun prodotto in questa categoria.</p>`
+                            : cat.items.map(item => `
+                            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/60 flex items-center justify-between gap-3">
                                 <div class="flex-1">
-                                    <h3 class="font-semibold text-sm text-slate-900">${item.name}</h3>
-                                    <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">${item.description}</p>
+                                    <h3 class="font-semibold text-sm text-slate-900">${escapeHtml(item.name)}</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">${escapeHtml(item.description || '')}</p>
                                     <span class="text-sm font-bold text-emerald-600 mt-1 inline-block">€${item.price.toFixed(2)}</span>
                                 </div>
                                 <div class="flex items-center space-x-2 bg-slate-50 p-1 rounded-xl border border-slate-200">
-                                    <button onclick="updateQuantity(${item.id}, -1)" class="w-8 h-8 rounded-lg bg-white shadow-xs text-slate-700 flex items-center justify-center font-bold text-sm active:scale-95 transition">
+                                    <button onclick="updateQuantity(${item.id}, -1)" class="w-8 h-8 rounded-lg bg-white shadow-sm text-slate-700 flex items-center justify-center font-bold text-sm active:scale-95 transition">
                                         <i class="fa-solid fa-minus text-xs"></i>
                                     </button>
                                     <span id="qty-${item.id}" class="w-6 text-center text-sm font-bold text-slate-800">${cart[item.id] || 0}</span>
-                                    <button onclick="updateQuantity(${item.id}, 1)" class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-xs active:scale-95 transition">
+                                    <button onclick="updateQuantity(${item.id}, 1)" class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm active:scale-95 transition">
                                         <i class="fa-solid fa-plus text-xs"></i>
                                     </button>
                                 </div>
@@ -204,17 +384,14 @@
             if (cart[itemId] < 0) cart[itemId] = 0;
             if (cart[itemId] === 0) delete cart[itemId];
 
-            // Aggiorna contatore specifico nel DOM
             const qtySpan = document.getElementById(`qty-${itemId}`);
             if(qtySpan) qtySpan.textContent = cart[itemId] || 0;
-
             updateCartSummary();
         }
 
         function updateCartSummary() {
             let totalItems = 0;
             let totalPrice = 0;
-
             for (const [id, qty] of Object.entries(cart)) {
                 const item = findItemById(Number(id));
                 if (item) {
@@ -222,16 +399,11 @@
                     totalPrice += item.price * qty;
                 }
             }
-
             const cartBar = document.getElementById('cart-bar');
             document.getElementById('cart-item-count').textContent = `${totalItems} prodott${totalItems === 1 ? 'o' : 'i'}`;
             document.getElementById('cart-total-price').textContent = `€${totalPrice.toFixed(2)}`;
-
-            if (totalItems > 0) {
-                cartBar.classList.remove('translate-y-full');
-            } else {
-                cartBar.classList.add('translate-y-full');
-            }
+            if (totalItems > 0) cartBar.classList.remove('translate-y-full');
+            else cartBar.classList.add('translate-y-full');
         }
 
         function findItemById(id) {
@@ -246,15 +418,18 @@
             const toast = document.getElementById('toast');
             toast.textContent = text;
             toast.style.opacity = '1';
-            setTimeout(() => {
-                toast.style.opacity = '0';
-            }, 3000);
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
         }
 
         function sendOrderToWhatsApp() {
             const table = document.getElementById('table-input').value.trim();
             const name = document.getElementById('name-input').value.trim();
 
+            if (Object.keys(cart).length === 0) {
+                sendOrderText('Aggiungi almeno un prodotto all\'ordine!');
+                return;
+            }
             if (!table) {
                 sendOrderText('Inserisci il numero del tavolo!');
                 document.getElementById('table-input').focus();
@@ -280,21 +455,322 @@
                     message += `• ${qty}x ${item.name} (€${subtotal.toFixed(2)})\n`;
                 }
             }
-
             message += `\n💰 *TOTALE:* €${totalPrice.toFixed(2)}`;
 
             const encodedMessage = encodeURIComponent(message);
-            const whatsappUrl = `https://wa.me/${3661413115}?text=${encodedMessage}`;
-
+            const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
             window.open(whatsappUrl, '_blank');
         }
 
-        function openInfoModal() {
-            document.getElementById('info-modal').classList.remove('hidden');
+        // ============================================
+        // MODAL INFO
+        // ============================================
+        function openInfoModal() { document.getElementById('info-modal').classList.remove('hidden'); }
+        function closeInfoModal() { document.getElementById('info-modal').classList.add('hidden'); }
+
+        // ============================================
+        // ADMIN: LOGIN / LOGOUT
+        // ============================================
+        function openAdminLogin() {
+            document.getElementById('admin-login-error').classList.add('hidden');
+            document.getElementById('admin-password-input').value = '';
+            document.getElementById('admin-login-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('admin-password-input').focus(), 100);
+        }
+        function closeAdminLogin() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+        }
+        function checkAdminPassword() {
+            const pwd = document.getElementById('admin-password-input').value;
+            if (pwd === ADMIN_PASSWORD) {
+                closeAdminLogin();
+                showAdminView();
+            } else {
+                document.getElementById('admin-login-error').classList.remove('hidden');
+            }
+        }
+        function showAdminView() {
+            document.getElementById('client-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.remove('hidden');
+            renderAdmin();
+        }
+        function logoutAdmin() {
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById('client-view').classList.remove('hidden');
+            // Ricarica la vista cliente (potrebbero esserci modifiche)
+            renderCategoriesNav();
+            renderMenu();
+            updateCartSummary();
         }
 
-        function closeInfoModal() {
-            document.getElementById('info-modal').classList.add('hidden');
+        // ============================================
+        // ADMIN: RENDER
+        // ============================================
+        function renderAdmin() {
+            renderAdminCategories();
+            renderAdminProducts();
+        }
+
+        function renderAdminCategories() {
+            const container = document.getElementById('admin-categories-list');
+            if (menuData.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">Nessuna categoria. Creane una!</p>`;
+                return;
+            }
+            container.innerHTML = menuData.map((cat, idx) => `
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid ${cat.icon} text-emerald-600"></i>
+                        <span class="text-sm font-semibold text-slate-800">${escapeHtml(cat.category)}</span>
+                        <span class="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-full">${cat.items.length}</span>
+                    </div>
+                    <div class="flex items-center space-x-1">
+                        <button onclick="openCategoryModal(${idx})" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center justify-center" title="Modifica">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button onclick="deleteCategory(${idx})" class="w-8 h-8 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 flex items-center justify-center" title="Elimina">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAdminProducts() {
+            const container = document.getElementById('admin-products-list');
+            if (menuData.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">Crea prima una categoria.</p>`;
+                return;
+            }
+            let html = '';
+            menuData.forEach((cat, catIdx) => {
+                html += `<div class="mb-4">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid ${cat.icon} text-emerald-600"></i> ${escapeHtml(cat.category)}
+                    </h3>`;
+                if (cat.items.length === 0) {
+                    html += `<p class="text-xs text-slate-400 italic px-1 mb-2">Nessun prodotto.</p>`;
+                } else {
+                    cat.items.forEach(item => {
+                        html += `<div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 mb-2">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</div>
+                                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.description || '')}</div>
+                            </div>
+                            <div class="flex items-center gap-2 ml-2">
+                                <span class="text-sm font-bold text-emerald-600 whitespace-nowrap">€${item.price.toFixed(2)}</span>
+                                <button onclick="openProductModal(${item.id})" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center justify-center" title="Modifica">
+                                    <i class="fa-solid fa-pen text-xs"></i>
+                                </button>
+                                <button onclick="deleteProduct(${item.id})" class="w-8 h-8 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 flex items-center justify-center" title="Elimina">
+                                    <i class="fa-solid fa-trash text-xs"></i>
+                                </button>
+                            </div>
+                        </div>`;
+                    });
+                }
+                html += `</div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        // ============================================
+        // ADMIN: CATEGORIE
+        // ============================================
+        let selectedIcon = 'fa-mug-hot';
+
+        function renderIconPicker(currentIcon) {
+            selectedIcon = currentIcon || AVAILABLE_ICONS[0];
+            const picker = document.getElementById('icon-picker');
+            picker.innerHTML = AVAILABLE_ICONS.map(icon => `
+                <button type="button" onclick="selectIcon('${icon}')" data-icon="${icon}"
+                    class="icon-option w-full aspect-square rounded-lg border flex items-center justify-center text-slate-600 transition ${icon === selectedIcon ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+                    <i class="fa-solid ${icon}"></i>
+                </button>
+            `).join('');
+        }
+
+        function selectIcon(icon) {
+            selectedIcon = icon;
+            document.querySelectorAll('.icon-option').forEach(btn => {
+                if (btn.dataset.icon === icon) {
+                    btn.className = 'icon-option w-full aspect-square rounded-lg border flex items-center justify-center transition bg-emerald-600 text-white border-emerald-600';
+                } else {
+                    btn.className = 'icon-option w-full aspect-square rounded-lg border flex items-center justify-center transition bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100';
+                }
+            });
+        }
+
+        function openCategoryModal(idx = -1) {
+            document.getElementById('category-edit-index').value = idx;
+            document.getElementById('category-modal-title').textContent = idx >= 0 ? 'Modifica Categoria' : 'Nuova Categoria';
+            const nameInput = document.getElementById('category-name-input');
+            if (idx >= 0) {
+                nameInput.value = menuData[idx].category;
+                renderIconPicker(menuData[idx].icon);
+            } else {
+                nameInput.value = '';
+                renderIconPicker(AVAILABLE_ICONS[0]);
+            }
+            document.getElementById('category-modal').classList.remove('hidden');
+            setTimeout(() => nameInput.focus(), 100);
+        }
+        function closeCategoryModal() {
+            document.getElementById('category-modal').classList.add('hidden');
+        }
+
+        function saveCategory() {
+            const idx = parseInt(document.getElementById('category-edit-index').value);
+            const name = document.getElementById('category-name-input').value.trim();
+            if (!name) { sendOrderText('Inserisci il nome della categoria!'); return; }
+
+            // Controllo duplicati
+            const duplicate = menuData.some((c, i) => i !== idx && c.category.toLowerCase() === name.toLowerCase());
+            if (duplicate) { sendOrderText('Esiste già una categoria con questo nome!'); return; }
+
+            if (idx >= 0) {
+                menuData[idx].category = name;
+                menuData[idx].icon = selectedIcon;
+            } else {
+                menuData.push({ category: name, icon: selectedIcon, items: [] });
+            }
+            saveMenu();
+            closeCategoryModal();
+            renderAdmin();
+            sendOrderText('Categoria salvata ✓');
+        }
+
+        function deleteCategory(idx) {
+            if (!confirm(`Eliminare la categoria "${menuData[idx].category}" e tutti i suoi prodotti?`)) return;
+            menuData.splice(idx, 1);
+            saveMenu();
+            renderAdmin();
+            sendOrderText('Categoria eliminata');
+        }
+
+        // ============================================
+        // ADMIN: PRODOTTI
+        // ============================================
+        function openProductModal(itemId = null) {
+            const modal = document.getElementById('product-modal');
+            const title = document.getElementById('product-modal-title');
+            const catSelect = document.getElementById('product-category-select');
+            const nameInput = document.getElementById('product-name-input');
+            const descInput = document.getElementById('product-desc-input');
+            const priceInput = document.getElementById('product-price-input');
+
+            // Popola select categorie
+            catSelect.innerHTML = menuData.map((cat, i) => 
+                `<option value="${i}">${escapeHtml(cat.category)}</option>`
+            ).join('');
+
+            if (itemId !== null) {
+                // Trova item
+                let foundItem = null, foundCatIdx = -1;
+                menuData.forEach((cat, ci) => {
+                    const it = cat.items.find(i => i.id === itemId);
+                    if (it) { foundItem = it; foundCatIdx = ci; }
+                });
+                if (!foundItem) return;
+                title.textContent = 'Modifica Prodotto';
+                document.getElementById('product-edit-id').value = itemId;
+                catSelect.value = foundCatIdx;
+                nameInput.value = foundItem.name;
+                descInput.value = foundItem.description || '';
+                priceInput.value = foundItem.price;
+            } else {
+                title.textContent = 'Nuovo Prodotto';
+                document.getElementById('product-edit-id').value = '';
+                nameInput.value = '';
+                descInput.value = '';
+                priceInput.value = '';
+            }
+            modal.classList.remove('hidden');
+            setTimeout(() => nameInput.focus(), 100);
+        }
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+        }
+
+        function saveProduct() {
+            const itemId = document.getElementById('product-edit-id').value;
+            const catIdx = parseInt(document.getElementById('product-category-select').value);
+            const name = document.getElementById('product-name-input').value.trim();
+            const desc = document.getElementById('product-desc-input').value.trim();
+            const price = parseFloat(document.getElementById('product-price-input').value);
+
+            if (!name) { sendOrderText('Inserisci il nome del prodotto!'); return; }
+            if (isNaN(price) || price < 0) { sendOrderText('Inserisci un prezzo valido!'); return; }
+            if (isNaN(catIdx) || !menuData[catIdx]) { sendOrderText('Seleziona una categoria valida!'); return; }
+
+            if (itemId) {
+                // Modifica: rimuovi dal vecchio posto se cambia categoria
+                let oldCatIdx = -1, oldItemIdx = -1;
+                menuData.forEach((cat, ci) => {
+                    const ii = cat.items.findIndex(i => i.id === Number(itemId));
+                    if (ii >= 0) { oldCatIdx = ci; oldItemIdx = ii; }
+                });
+                if (oldCatIdx >= 0) {
+                    const item = menuData[oldCatIdx].items[oldItemIdx];
+                    item.name = name;
+                    item.description = desc;
+                    item.price = price;
+                    if (oldCatIdx !== catIdx) {
+                        menuData[oldCatIdx].items.splice(oldItemIdx, 1);
+                        menuData[catIdx].items.push(item);
+                    }
+                }
+            } else {
+                // Nuovo: genera nuovo id
+                const newId = generateNewId();
+                menuData[catIdx].items.push({
+                    id: newId,
+                    name: name,
+                    description: desc,
+                    price: price
+                });
+            }
+            saveMenu();
+            closeProductModal();
+            renderAdmin();
+            sendOrderText('Prodotto salvato ✓');
+        }
+
+        function deleteProduct(itemId) {
+            let catIdx = -1, itemIdx = -1;
+            menuData.forEach((cat, ci) => {
+                const ii = cat.items.findIndex(i => i.id === itemId);
+                if (ii >= 0) { catIdx = ci; itemIdx = ii; }
+            });
+            if (catIdx < 0) return;
+            const item = menuData[catIdx].items[itemIdx];
+            if (!confirm(`Eliminare il prodotto "${item.name}"?`)) return;
+            menuData[catIdx].items.splice(itemIdx, 1);
+            // Rimuovi eventuale quantità dal carrello
+            delete cart[itemId];
+            saveMenu();
+            renderAdmin();
+            sendOrderText('Prodotto eliminato');
+        }
+
+        function generateNewId() {
+            let maxId = 0;
+            menuData.forEach(cat => cat.items.forEach(i => { if (i.id > maxId) maxId = i.id; }));
+            return maxId + 1;
+        }
+
+        // ============================================
+        // UTILITY
+        // ============================================
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            }[m]));
+        }
+        function escapeAttr(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            }[m]));
         }
     </script>
 </body>
