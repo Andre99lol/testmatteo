@@ -11,6 +11,14 @@
         body { font-family: 'Inter', sans-serif; }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-full flex flex-col antialiased">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     
         /* Colore custom: sovrascrive bg-emerald-600 */
         .bg-emerald-600 { background-color: rgb(144 49 147) !important; }
@@ -20,14 +28,12 @@
         .bg-emerald-50 { background-color: #FFF0EB !important; }
         .bg-emerald-500 { background-color: rgb(16 185 129) !important; }
     </style>
-</head>
-<body class="bg-slate-100 text-slate-800 h-full flex flex-col antialiased">
 
     <script>
         // ============================================
         // CONFIGURAZIONE
         // ============================================
-        const WHATSAPP_NUMBER = '393661413115'; // ⚠️ Numero WhatsApp bar (formato internazionale senza +)
+        const WHATSAPP_NUMBER = '393331234567'; // ⚠️ Numero WhatsApp bar (formato internazionale senza +)
         const ADMIN_PASSWORD = 'admin123';       // ⚠️ CAMBIA QUESTA PASSWORD!
         const STORAGE_KEY = 'bar_afterlife_menu_v1';
 
@@ -39,34 +45,28 @@
                 label: 'Revolut',
                 icon: 'fa-bolt',
                 // ⚠️ Sostituisci "tuonome" con il tuo username Revolut
-                // Formato: https://revolut.me/tuonome/15.50
-                linkBase: 'https://revolut.me/gaetanb2pm',
-                color: 'bg-slate-900 hover:bg-slate-800',
+                // Link con importo: https://revolut.me/tuonome/15.50
+                linkBase: 'https://revolut.me/tuonome',
                 supportsAmount: true,
-                amountFormat: 'path',
-                amountSuffix: '' // nessun suffisso
+                amountFormat: 'path'
             },
             paypal: {
                 label: 'PayPal',
                 icon: 'fa-paypal',
                 // ⚠️ Sostituisci "tuonome" con il tuo username PayPal.me
-                // Formato: https://paypal.me/tuonome/15.50
-                linkBase: 'https://paypal.me/GaetanoCollodoro',
-                color: 'bg-blue-600 hover:bg-blue-700',
+                // Link con importo: https://paypal.me/tuonome/15.50
+                linkBase: 'https://paypal.me/tuonome',
                 supportsAmount: true,
-                amountFormat: 'path',
-                amountSuffix: ''
+                amountFormat: 'path'
             },
             satispay: {
                 label: 'Satispay',
                 icon: 'fa-mobile-screen-button',
-                // ⚠️ Sostituisci con il link generato da Satispay Business
-                // Formato: https://www.satispay.com/app/pay/shops/ID?amount=1550 (centesimi)
-                linkBase: 'https://www.satispay.com/app/pay/shops/6058f979-0855-462b-ba67',
-                color: 'bg-red-600 hover:bg-red-700',
+                // ⚠️ Sostituisci con il link da Satispay Business
+                // Link con importo: https://www.satispay.com/app/pay/shops/ID?amount=1550 (centesimi)
+                linkBase: 'https://www.satispay.com/app/pay/shops/TUO_ID_SHOP',
                 supportsAmount: true,
-                amountFormat: 'query',
-                amountSuffix: ''
+                amountFormat: 'query'
             }
         };
 
@@ -169,7 +169,7 @@
             <!-- Categories injected via JS -->
         </nav>
 
-        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-[560px] overflow-y-auto" id="menu-container">
+        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-[480px] overflow-y-auto" id="menu-container">
             <!-- Products injected via JS -->
         </main>
 
@@ -212,24 +212,15 @@
                 </div>
             </div>
 
-            <!-- Link pagamento dinamico con importo precompilato -->
-            <div id="payment-link-container" class="hidden mb-3">
-                <a id="payment-link-anchor" href="#" target="_blank" rel="noopener"
-                    class="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl shadow-md transition active:scale-[0.98]">
-                    <i id="payment-link-icon" class="fa-solid fa-credit-card text-lg"></i>
-                    <span id="payment-link-label">Paga con Revolut</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-70"></i>
-                </a>
-                <p class="text-[10px] text-slate-400 mt-1.5 text-center leading-tight">
-                    <i class="fa-solid fa-circle-info"></i> Il link include già l'importo. Completa il pagamento e torna qui.
-                </p>
-            </div>
-
-            <!-- Pulsante WhatsApp -->
+            <!-- Pulsante unico WhatsApp -->
             <button onclick="sendOrderToWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition active:scale-[0.98]">
                 <i class="fa-brands fa-whatsapp text-xl"></i>
                 <span>Invia Ordine su WhatsApp</span>
             </button>
+
+            <p class="text-[10px] text-slate-400 mt-2 text-center leading-tight">
+                <i class="fa-solid fa-circle-info"></i> Dopo l'invio troverai il link di pagamento nel messaggio WhatsApp.
+            </p>
         </div>
     </div>
 
@@ -292,10 +283,10 @@
             <h3 class="font-bold text-lg text-slate-900 mb-2">Come ordinare</h3>
             <p class="text-sm text-slate-600 mb-4 leading-relaxed">
                 1. Sfoglia il menu e seleziona i prodotti.<br>
-                2. Inserisci il numero del tuo tavolo e il tuo nome.<br>
+                2. Inserisci il numero del tavolo e il tuo nome.<br>
                 3. Scegli il metodo di pagamento.<br>
-                4. Clicca sul link di pagamento (importo già precompilato).<br>
-                5. Torna qui e clicca "Invia Ordine" su WhatsApp!
+                4. Clicca "Invia Ordine": si aprirà WhatsApp con il messaggio che contiene il <strong>link di pagamento già con l'importo</strong>.<br>
+                5. Clicca il link nel messaggio per pagare!
             </p>
             <button onclick="closeInfoModal()" class="w-full bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-sm">Capito</button>
         </div>
@@ -470,8 +461,6 @@
             document.getElementById('cart-item-count').textContent = `${totalItems} prodott${totalItems === 1 ? 'o' : 'i'}`;
             document.getElementById('cart-total-price').textContent = `€${totalPrice.toFixed(2)}`;
 
-            if (selectedPayment) updatePaymentLink();
-
             if (totalItems > 0) cartBar.classList.remove('translate-y-full');
             else cartBar.classList.add('translate-y-full');
         }
@@ -485,7 +474,7 @@
         }
 
         // ============================================
-        // PAGAMENTO CON IMPORTO PRECOMPILATO
+        // SELEZIONE METODO DI PAGAMENTO
         // ============================================
         function selectPayment(method) {
             selectedPayment = method;
@@ -496,59 +485,33 @@
                     btn.className = 'payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100';
                 }
             });
-            updatePaymentLink();
         }
 
-        function updatePaymentLink() {
-            const container = document.getElementById('payment-link-container');
-            const anchor = document.getElementById('payment-link-anchor');
-            const icon = document.getElementById('payment-link-icon');
-            const label = document.getElementById('payment-link-label');
+        // ============================================
+        // COSTRUZIONE LINK DI PAGAMENTO CON IMPORTO
+        // ============================================
+        function buildPaymentUrl(method, amount) {
+            const payInfo = PAYMENT_METHODS[method];
+            if (!payInfo) return null;
 
-            if (!selectedPayment) {
-                container.classList.add('hidden');
-                return;
-            }
+            const isConfigured = payInfo.linkBase &&
+                !payInfo.linkBase.includes('tuonome') &&
+                !payInfo.linkBase.includes('TUO_ID_SHOP');
 
-            const payInfo = PAYMENT_METHODS[selectedPayment];
-            const isConfigured = payInfo.linkBase && !payInfo.linkBase.includes('tuonome') && !payInfo.linkBase.includes('TUO_ID_SHOP');
+            if (!isConfigured) return null;
 
-            // Calcola totale
-            let totalPrice = 0;
-            for (const [id, qty] of Object.entries(cart)) {
-                const item = findItemById(Number(id));
-                if (item) totalPrice += item.price * qty;
-            }
-
-            // Costruisci URL con importo precompilato
             let url = payInfo.linkBase;
-            if (payInfo.supportsAmount && totalPrice > 0) {
+            if (payInfo.supportsAmount && amount > 0) {
                 if (payInfo.amountFormat === 'path') {
                     // Revolut e PayPal: importo nel path
-                    url = `${payInfo.linkBase}/${totalPrice.toFixed(2)}`;
+                    url = `${payInfo.linkBase}/${amount.toFixed(2)}`;
                 } else if (payInfo.amountFormat === 'query') {
-                    // Satispay: importo in centesimi come query param
-                    const cents = Math.round(totalPrice * 100);
+                    // Satispay: importo in centesimi
+                    const cents = Math.round(amount * 100);
                     url = `${payInfo.linkBase}?amount=${cents}`;
                 }
             }
-
-            // Aggiorna UI
-            const iconPrefix = selectedPayment === 'paypal' ? 'fa-brands' : 'fa-solid';
-            icon.className = `${iconPrefix} ${payInfo.icon} text-lg`;
-            label.textContent = `Paga €${totalPrice.toFixed(2)} con ${payInfo.label}`;
-            anchor.href = url;
-
-            anchor.className = `w-full flex items-center justify-center gap-2 ${payInfo.color} text-white font-bold py-3 px-4 rounded-xl shadow-md transition active:scale-[0.98]`;
-
-            if (isConfigured && totalPrice > 0) {
-                container.classList.remove('hidden');
-            } else if (isConfigured) {
-                container.classList.add('hidden');
-            } else {
-                container.classList.add('hidden');
-                sendOrderText(`⚠️ Configura il link ${payInfo.label} nello script.`);
-            }
+            return url;
         }
 
         // ============================================
@@ -563,12 +526,13 @@
         }
 
         // ============================================
-        // INVIO ORDINE WHATSAPP
+        // INVIO ORDINE CON LINK DI PAGAMENTO NEL MESSAGGIO
         // ============================================
         function sendOrderToWhatsApp() {
             const table = document.getElementById('table-input').value.trim();
             const name = document.getElementById('name-input').value.trim();
 
+            // Validazioni
             if (Object.keys(cart).length === 0) {
                 sendOrderText('Aggiungi almeno un prodotto all\'ordine!');
                 return;
@@ -588,30 +552,48 @@
                 return;
             }
 
-            const payInfo = PAYMENT_METHODS[selectedPayment];
-
-            let message = `🚀 *NUOVO ORDINE AL BAR* 🚀\n\n`;
-            message += `📍 *Tavolo:* ${table}\n`;
-            message += `👤 *Cliente:* ${name}\n\n`;
-            message += `📋 *Dettaglio ordine:*\n`;
-
+            // Calcola totale
             let totalPrice = 0;
+            const orderLines = [];
             for (const [id, qty] of Object.entries(cart)) {
                 const item = findItemById(Number(id));
                 if (item) {
                     const subtotal = item.price * qty;
                     totalPrice += subtotal;
-                    message += `• ${qty}x ${item.name} (€${subtotal.toFixed(2)})\n`;
+                    orderLines.push(`• ${qty}x ${item.name} (€${subtotal.toFixed(2)})`);
                 }
             }
-            message += `\n💰 *TOTALE:* €${totalPrice.toFixed(2)}\n`;
-            message += `💳 *Pagamento:* ${payInfo.label}\n`;
-            message += `📱 *WhatsApp Bar:* +${WHATSAPP_NUMBER}\n`;
-            message += `\n👉 Completa il pagamento dal link sul sito!`;
 
+            // Costruisci link pagamento con importo
+            const paymentUrl = buildPaymentUrl(selectedPayment, totalPrice);
+            const payInfo = PAYMENT_METHODS[selectedPayment];
+
+            // Messaggio WhatsApp
+            let message = `🚀 *NUOVO ORDINE AL BAR* 🚀\n\n`;
+            message += `📍 *Tavolo:* ${table}\n`;
+            message += `👤 *Cliente:* ${name}\n\n`;
+            message += `📋 *Dettaglio ordine:*\n`;
+            message += orderLines.join('\n') + '\n\n';
+            message += `💰 *TOTALE:* €${totalPrice.toFixed(2)}\n`;
+            message += `💳 *Metodo:* ${payInfo.label}\n\n`;
+
+            if (paymentUrl) {
+                message += `🔗 *PAGA QUI:*\n${paymentUrl}\n\n`;
+                message += `👆 Clicca il link per pagare €${totalPrice.toFixed(2)} con ${payInfo.label}`;
+            } else {
+                message += `⚠️ _Pagamento in contanti al tavolo_`;
+            }
+
+            // Apri WhatsApp
             const encodedMessage = encodeURIComponent(message);
             const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
             window.open(whatsappUrl, '_blank');
+
+            if (paymentUrl) {
+                sendOrderText(`Ordine inviato! Trovi il link di pagamento nel messaggio.`);
+            } else {
+                sendOrderText(`⚠️ Link ${payInfo.label} non configurato. Pagamento in contanti.`);
+            }
         }
 
         // ============================================
