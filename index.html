@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bar Afterlife</title>
+    <title>Bar Centrale - Menu Digitale</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -19,9 +19,33 @@
         // ============================================
         // CONFIGURAZIONE
         // ============================================
-        const WHATSAPP_NUMBER = '393661413115'; // Numero WhatsApp bar
+        const WHATSAPP_NUMBER = '393331234567'; // ⚠️ Numero WhatsApp bar (formato internazionale senza +)
         const ADMIN_PASSWORD = 'admin123';       // ⚠️ CAMBIA QUESTA PASSWORD!
         const STORAGE_KEY = 'bar_centrale_menu_v1';
+
+        // ============================================
+        // CONFIGURAZIONE METODI DI PAGAMENTO
+        // ============================================
+        const PAYMENT_METHODS = {
+            revolut: {
+                label: 'Revolut',
+                icon: 'fa-bolt',
+                // ⚠️ Inserisci il tuo link Revolut (es. https://revolut.me/tuonome)
+                link: 'https://revolut.me/tuonome'
+            },
+            paypal: {
+                label: 'PayPal',
+                icon: 'fa-paypal',
+                // ⚠️ Inserisci il tuo link PayPal.me (es. https://paypal.me/tuonome)
+                link: 'https://paypal.me/tuonome'
+            },
+            satispay: {
+                label: 'Satispay',
+                icon: 'fa-mobile-screen-button',
+                // ⚠️ Inserisci il tuo link Satispay Business
+                link: 'https://web.satispay.com/download'
+            }
+        };
 
         // Menu di default (usato solo la prima volta)
         const DEFAULT_MENU = [
@@ -66,7 +90,7 @@
         ];
 
         // ============================================
-        // STORAGE: caricamento e salvataggio menu
+        // STORAGE
         // ============================================
         function loadMenu() {
             try {
@@ -87,10 +111,8 @@
             }
         }
 
-        // Menu attivo (caricato da localStorage o default)
         let menuData = loadMenu();
 
-        // Icone disponibili per le categorie
         const AVAILABLE_ICONS = [
             'fa-mug-hot', 'fa-bottle-water', 'fa-burger', 'fa-cookie-bite',
             'fa-pizza-slice', 'fa-wine-glass', 'fa-beer-mug-empty', 'fa-ice-cream',
@@ -108,7 +130,7 @@
                     <i class="fa-solid fa-mug-saucer"></i>
                 </div>
                 <div>
-                    <h1 class="font-bold text-lg leading-tight text-slate-900">Bar Afterlife</h1>
+                    <h1 class="font-bold text-lg leading-tight text-slate-900">Bar Centrale</h1>
                     <p class="text-xs text-emerald-600 font-medium flex items-center gap-1">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aperto • Ordina al tavolo
                     </p>
@@ -128,11 +150,11 @@
             <!-- Categories injected via JS -->
         </nav>
 
-        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-32 overflow-y-auto" id="menu-container">
+        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-96 overflow-y-auto" id="menu-container">
             <!-- Products injected via JS -->
         </main>
 
-        <div id="cart-bar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg p-4 z-30 transition-transform duration-300 transform translate-y-full max-w-md mx-auto rounded-t-2xl">
+        <div id="cart-bar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg p-4 z-30 transition-transform duration-300 transform translate-y-full max-w-md mx-auto rounded-t-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-3">
                 <div>
                     <span class="text-xs text-slate-500 block">Il tuo ordine</span>
@@ -150,6 +172,28 @@
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">NOME CLIENTE *</label>
                     <input type="text" id="name-input" placeholder="Es. Mario" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
+            </div>
+
+            <!-- METODI DI PAGAMENTO -->
+            <div class="mb-3">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">METODO DI PAGAMENTO *</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectPayment('revolut')" data-payment="revolut" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
+                        <i class="fa-solid fa-bolt text-base"></i>
+                        <span>Revolut</span>
+                    </button>
+                    <button type="button" onclick="selectPayment('paypal')" data-payment="paypal" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
+                        <i class="fa-brands fa-paypal text-base"></i>
+                        <span>PayPal</span>
+                    </button>
+                    <button type="button" onclick="selectPayment('satispay')" data-payment="satispay" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
+                        <i class="fa-solid fa-mobile-screen-button text-base"></i>
+                        <span>Satispay</span>
+                    </button>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1.5 leading-tight">
+                    <i class="fa-solid fa-circle-info"></i> Se scegli un pagamento digitale, dopo l'invio dell'ordine verrai reindirizzato al link di pagamento.
+                </p>
             </div>
 
             <button onclick="sendOrderToWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition active:scale-[0.98]">
@@ -179,7 +223,6 @@
         </header>
 
         <main class="flex-1 max-w-2xl w-full mx-auto p-4 pb-10 overflow-y-auto">
-            <!-- Azioni globali -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm">
                 <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
                     <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
@@ -192,7 +235,6 @@
                 <div id="admin-categories-list" class="space-y-2"></div>
             </div>
 
-            <!-- Lista prodotti per categoria -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
                 <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
                     <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
@@ -211,25 +253,23 @@
     <!-- MODALI -->
     <!-- ============================================ -->
 
-    <!-- Toast -->
     <div id="toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-[60] max-w-[90%] text-center">
         Messaggio di notifica
     </div>
 
-    <!-- Modal info cliente -->
     <div id="info-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative">
             <h3 class="font-bold text-lg text-slate-900 mb-2">Come ordinare</h3>
             <p class="text-sm text-slate-600 mb-4 leading-relaxed">
                 1. Sfoglia il menu e seleziona i prodotti.<br>
                 2. Inserisci il numero del tuo tavolo e il tuo nome.<br>
-                3. Clicca su "Invia Ordine": si aprirà automaticamente WhatsApp con il messaggio pronto per il barista!
+                3. Scegli il metodo di pagamento (Revolut, PayPal o Satispay).<br>
+                4. Clicca su "Invia Ordine": si aprirà WhatsApp con il messaggio pronto e poi il link di pagamento!
             </p>
             <button onclick="closeInfoModal()" class="w-full bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-sm">Capito</button>
         </div>
     </div>
 
-    <!-- Modal login admin -->
     <div id="admin-login-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative">
             <div class="flex items-center gap-3 mb-4">
@@ -252,7 +292,6 @@
         </div>
     </div>
 
-    <!-- Modal categoria (crea/modifica) -->
     <div id="category-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative">
             <h3 id="category-modal-title" class="font-bold text-lg text-slate-900 mb-4">Nuova Categoria</h3>
@@ -271,12 +310,10 @@
         </div>
     </div>
 
-    <!-- Modal prodotto (crea/modifica) -->
     <div id="product-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative max-h-[90vh] overflow-y-auto">
             <h3 id="product-modal-title" class="font-bold text-lg text-slate-900 mb-4">Nuovo Prodotto</h3>
             <input type="hidden" id="product-edit-id" value="">
-            <input type="hidden" id="product-edit-cat" value="">
 
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">CATEGORIA *</label>
             <select id="product-category-select" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
@@ -299,9 +336,10 @@
 
     <script>
         // ============================================
-        // STATO CARRELLO CLIENTE
+        // STATO CARRELLO
         // ============================================
         const cart = {};
+        let selectedPayment = null;
 
         // ============================================
         // INIT
@@ -317,10 +355,7 @@
         function renderCategoriesNav() {
             const nav = document.querySelector('#client-view nav');
             if (!nav) return;
-            if (menuData.length === 0) {
-                nav.innerHTML = '';
-                return;
-            }
+            if (menuData.length === 0) { nav.innerHTML = ''; return; }
             nav.innerHTML = menuData.map((cat, index) => `
                 <button onclick="filterCategory('${escapeAttr(cat.category)}')" class="category-btn flex items-center space-x-2 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition ${index === 0 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
                     <i class="fa-solid ${cat.icon}"></i>
@@ -414,6 +449,23 @@
             return null;
         }
 
+        // ============================================
+        // PAGAMENTO
+        // ============================================
+        function selectPayment(method) {
+            selectedPayment = method;
+            document.querySelectorAll('.payment-btn').forEach(btn => {
+                if (btn.dataset.payment === method) {
+                    btn.className = 'payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition text-[11px] font-semibold';
+                } else {
+                    btn.className = 'payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100';
+                }
+            });
+        }
+
+        // ============================================
+        // TOAST
+        // ============================================
         function sendOrderText(text) {
             const toast = document.getElementById('toast');
             toast.textContent = text;
@@ -422,6 +474,9 @@
             window._toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
         }
 
+        // ============================================
+        // INVIO ORDINE
+        // ============================================
         function sendOrderToWhatsApp() {
             const table = document.getElementById('table-input').value.trim();
             const name = document.getElementById('name-input').value.trim();
@@ -440,6 +495,10 @@
                 document.getElementById('name-input').focus();
                 return;
             }
+            if (!selectedPayment) {
+                sendOrderText('Seleziona un metodo di pagamento!');
+                return;
+            }
 
             let message = `🚀 *NUOVO ORDINE AL BAR* 🚀\n\n`;
             message += `📍 *Tavolo:* ${table}\n`;
@@ -455,11 +514,23 @@
                     message += `• ${qty}x ${item.name} (€${subtotal.toFixed(2)})\n`;
                 }
             }
-            message += `\n💰 *TOTALE:* €${totalPrice.toFixed(2)}`;
+            message += `\n💰 *TOTALE:* €${totalPrice.toFixed(2)}\n`;
+            message += `💳 *Pagamento:* ${PAYMENT_METHODS[selectedPayment].label}`;
 
             const encodedMessage = encodeURIComponent(message);
             const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
             window.open(whatsappUrl, '_blank');
+
+            // Apri link pagamento dopo un attimo
+            const payInfo = PAYMENT_METHODS[selectedPayment];
+            setTimeout(() => {
+                if (payInfo.link && !payInfo.link.includes('tuonome')) {
+                    window.open(payInfo.link, '_blank');
+                    sendOrderText(`Completa il pagamento su ${payInfo.label}!`);
+                } else {
+                    sendOrderText(`⚠️ Configura il link ${payInfo.label} nello script.`);
+                }
+            }, 800);
         }
 
         // ============================================
@@ -497,7 +568,6 @@
         function logoutAdmin() {
             document.getElementById('admin-view').classList.add('hidden');
             document.getElementById('client-view').classList.remove('hidden');
-            // Ricarica la vista cliente (potrebbero esserci modifiche)
             renderCategoriesNav();
             renderMenu();
             updateCartSummary();
@@ -543,7 +613,7 @@
                 return;
             }
             let html = '';
-            menuData.forEach((cat, catIdx) => {
+            menuData.forEach((cat) => {
                 html += `<div class="mb-4">
                     <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1.5">
                         <i class="fa-solid ${cat.icon} text-emerald-600"></i> ${escapeHtml(cat.category)}
@@ -624,7 +694,6 @@
             const name = document.getElementById('category-name-input').value.trim();
             if (!name) { sendOrderText('Inserisci il nome della categoria!'); return; }
 
-            // Controllo duplicati
             const duplicate = menuData.some((c, i) => i !== idx && c.category.toLowerCase() === name.toLowerCase());
             if (duplicate) { sendOrderText('Esiste già una categoria con questo nome!'); return; }
 
@@ -659,13 +728,16 @@
             const descInput = document.getElementById('product-desc-input');
             const priceInput = document.getElementById('product-price-input');
 
-            // Popola select categorie
+            if (menuData.length === 0) {
+                sendOrderText('Crea prima una categoria!');
+                return;
+            }
+
             catSelect.innerHTML = menuData.map((cat, i) => 
                 `<option value="${i}">${escapeHtml(cat.category)}</option>`
             ).join('');
 
             if (itemId !== null) {
-                // Trova item
                 let foundItem = null, foundCatIdx = -1;
                 menuData.forEach((cat, ci) => {
                     const it = cat.items.find(i => i.id === itemId);
@@ -704,7 +776,6 @@
             if (isNaN(catIdx) || !menuData[catIdx]) { sendOrderText('Seleziona una categoria valida!'); return; }
 
             if (itemId) {
-                // Modifica: rimuovi dal vecchio posto se cambia categoria
                 let oldCatIdx = -1, oldItemIdx = -1;
                 menuData.forEach((cat, ci) => {
                     const ii = cat.items.findIndex(i => i.id === Number(itemId));
@@ -721,7 +792,6 @@
                     }
                 }
             } else {
-                // Nuovo: genera nuovo id
                 const newId = generateNewId();
                 menuData[catIdx].items.push({
                     id: newId,
@@ -746,7 +816,6 @@
             const item = menuData[catIdx].items[itemIdx];
             if (!confirm(`Eliminare il prodotto "${item.name}"?`)) return;
             menuData[catIdx].items.splice(itemIdx, 1);
-            // Rimuovi eventuale quantità dal carrello
             delete cart[itemId];
             saveMenu();
             renderAdmin();
