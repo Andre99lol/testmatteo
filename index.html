@@ -41,9 +41,27 @@
         // METODI DI PAGAMENTO
         // ============================================
         const PAYMENT_METHODS = {
-            revolut: { label: 'Revolut', icon: 'fa-bolt', link: 'https://revolut.me/tuonome' },
-            paypal: { label: 'PayPal', icon: 'fa-paypal', link: 'https://paypal.me/tuonome' },
-            satispay: { label: 'Satispay', icon: 'fa-mobile-screen-button', link: 'https://web.satispay.com/download' }
+            revolut: {
+                label: 'Revolut',
+                icon: 'fa-bolt',
+                link: 'https://revolut.me/tuonome', // ⚠️ Sostituisci con il tuo
+                color: 'bg-slate-900 hover:bg-slate-800',
+                supportsAmount: false
+            },
+            paypal: {
+                label: 'PayPal',
+                icon: 'fa-paypal',
+                link: 'https://paypal.me/tuonome', // ⚠️ Sostituisci con il tuo (senza importo)
+                color: 'bg-blue-600 hover:bg-blue-700',
+                supportsAmount: true
+            },
+            satispay: {
+                label: 'Satispay',
+                icon: 'fa-mobile-screen-button',
+                link: 'https://web.satispay.com/download', // ⚠️ Sostituisci con il tuo
+                color: 'bg-red-600 hover:bg-red-700',
+                supportsAmount: false
+            }
         };
 
         // ============================================
@@ -145,7 +163,7 @@
             <!-- Categories injected via JS -->
         </nav>
 
-        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-[420px] overflow-y-auto" id="menu-container">
+        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-[520px] overflow-y-auto" id="menu-container">
             <!-- Products injected via JS -->
         </main>
 
@@ -186,11 +204,22 @@
                         <span>Satispay</span>
                     </button>
                 </div>
-                <p class="text-[10px] text-slate-400 mt-1.5 leading-tight">
-                    <i class="fa-solid fa-circle-info"></i> Se scegli un pagamento digitale, dopo l'invio dell'ordine verrai reindirizzato al link di pagamento.
+            </div>
+
+            <!-- Link pagamento dinamico (appare solo se selezionato un metodo digitale) -->
+            <div id="payment-link-container" class="hidden mb-3">
+                <a id="payment-link-anchor" href="#" target="_blank" rel="noopener"
+                    class="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl shadow-md transition active:scale-[0.98]">
+                    <i id="payment-link-icon" class="fa-solid fa-credit-card text-lg"></i>
+                    <span id="payment-link-label">Paga con Revolut</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-70"></i>
+                </a>
+                <p class="text-[10px] text-slate-400 mt-1.5 text-center leading-tight">
+                    <i class="fa-solid fa-circle-info"></i> Apri il link, completa il pagamento e torna qui.
                 </p>
             </div>
 
+            <!-- Pulsante WhatsApp -->
             <button onclick="sendOrderToWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition active:scale-[0.98]">
                 <i class="fa-brands fa-whatsapp text-xl"></i>
                 <span>Invia Ordine su WhatsApp</span>
@@ -259,7 +288,8 @@
                 1. Sfoglia il menu e seleziona i prodotti.<br>
                 2. Inserisci il numero del tuo tavolo e il tuo nome.<br>
                 3. Scegli il metodo di pagamento (Revolut, PayPal o Satispay).<br>
-                4. Clicca su "Invia Ordine": si aprirà WhatsApp con il messaggio pronto e poi il link di pagamento!
+                4. Clicca sul link di pagamento per pagare.<br>
+                5. Torna qui e clicca "Invia Ordine" su WhatsApp!
             </p>
             <button onclick="closeInfoModal()" class="w-full bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-sm">Capito</button>
         </div>
@@ -433,6 +463,10 @@
             const cartBar = document.getElementById('cart-bar');
             document.getElementById('cart-item-count').textContent = `${totalItems} prodott${totalItems === 1 ? 'o' : 'i'}`;
             document.getElementById('cart-total-price').textContent = `€${totalPrice.toFixed(2)}`;
+
+            // Aggiorna link di pagamento con il nuovo totale
+            if (selectedPayment) updatePaymentLink();
+
             if (totalItems > 0) cartBar.classList.remove('translate-y-full');
             else cartBar.classList.add('translate-y-full');
         }
@@ -457,6 +491,51 @@
                     btn.className = 'payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100';
                 }
             });
+            updatePaymentLink();
+        }
+
+        function updatePaymentLink() {
+            const container = document.getElementById('payment-link-container');
+            const anchor = document.getElementById('payment-link-anchor');
+            const icon = document.getElementById('payment-link-icon');
+            const label = document.getElementById('payment-link-label');
+
+            if (!selectedPayment) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            const payInfo = PAYMENT_METHODS[selectedPayment];
+            const isConfigured = payInfo.link && !payInfo.link.includes('tuonome');
+
+            // Calcola totale
+            let totalPrice = 0;
+            for (const [id, qty] of Object.entries(cart)) {
+                const item = findItemById(Number(id));
+                if (item) totalPrice += item.price * qty;
+            }
+
+            // Costruisci URL (PayPal con importo)
+            let url = payInfo.link;
+            if (selectedPayment === 'paypal' && payInfo.supportsAmount && totalPrice > 0) {
+                url = `${payInfo.link}/${totalPrice.toFixed(2)}`;
+            }
+
+            // Aggiorna UI
+            const iconPrefix = selectedPayment === 'paypal' ? 'fa-brands' : 'fa-solid';
+            icon.className = `${iconPrefix} ${payInfo.icon} text-lg`;
+            label.textContent = `Paga €${totalPrice.toFixed(2)} con ${payInfo.label}`;
+            anchor.href = url;
+
+            // Cambia colore in base al metodo
+            anchor.className = `w-full flex items-center justify-center gap-2 ${payInfo.color} text-white font-bold py-3 px-4 rounded-xl shadow-md transition active:scale-[0.98]`;
+
+            if (isConfigured) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+                sendOrderText(`⚠️ Link ${payInfo.label} non configurato.`);
+            }
         }
 
         // ============================================
@@ -496,6 +575,12 @@
                 return;
             }
 
+            const payInfo = PAYMENT_METHODS[selectedPayment];
+            if (!payInfo.link || payInfo.link.includes('tuonome')) {
+                sendOrderText(`⚠️ Configura il link ${payInfo.label} nello script.`);
+                return;
+            }
+
             let message = `🚀 *NUOVO ORDINE AL BAR* 🚀\n\n`;
             message += `📍 *Tavolo:* ${table}\n`;
             message += `👤 *Cliente:* ${name}\n\n`;
@@ -511,21 +596,12 @@
                 }
             }
             message += `\n💰 *TOTALE:* €${totalPrice.toFixed(2)}\n`;
-            message += `💳 *Pagamento:* ${PAYMENT_METHODS[selectedPayment].label}`;
+            message += `💳 *Pagamento:* ${payInfo.label}\n`;
+            message += `\n👉 Ricordati di completare il pagamento dal link sul sito!`;
 
             const encodedMessage = encodeURIComponent(message);
             const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
             window.open(whatsappUrl, '_blank');
-
-            const payInfo = PAYMENT_METHODS[selectedPayment];
-            setTimeout(() => {
-                if (payInfo.link && !payInfo.link.includes('tuonome')) {
-                    window.open(payInfo.link, '_blank');
-                    sendOrderText(`Completa il pagamento su ${payInfo.label}!`);
-                } else {
-                    sendOrderText(`⚠️ Configura il link ${payInfo.label} nello script.`);
-                }
-            }, 800);
         }
 
         // ============================================
