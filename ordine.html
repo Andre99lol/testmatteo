@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riepilogo e Conferma Ordine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-24">
+
+    <!-- Esempio contenuto pagina sopra -->
+    <main class="max-w-md mx-auto p-4 space-y-4">
+        <h1 class="text-xl font-bold">Catalogo Prodotti</h1>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+            <div>
+                <p class="font-semibold">Prodotto Esempio</p>
+                <p class="text-xs text-slate-500">€12.50</p>
+            </div>
+            <button type="button" onclick="addSampleItem(12.50)" class="bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-lg hover:bg-slate-800 transition">
+                + Aggiungi
+            </button>
+        </div>
+    </main>
+
+    <!-- Barra compatta in basso con pulsante "Conferma ordine" -->
+    <div id="cart-summary-bar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg px-4 py-3 z-20 max-w-md mx-auto flex items-center justify-between gap-3">
+        <div>
+            <span class="text-xs text-slate-500 block">Il tuo ordine</span>
+            <span id="cart-item-count" class="font-bold text-slate-800 text-sm">0 prodotti</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <span id="cart-total-price" class="text-lg font-extrabold text-emerald-600">€0.00</span>
+            <button type="button" id="confirm-order-trigger" onclick="openCheckout()" class="bg-emerald-600 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl hover:bg-emerald-700 transition shrink-0">
+                Conferma ordine
+            </button>
+        </div>
+    </div>
+
+    <!-- Sfondo scuro quando il pannello ordine è aperto -->
+    <div id="cart-backdrop" onclick="closeCheckout()" class="fixed inset-0 bg-black/40 z-20 hidden max-w-md mx-auto"></div>
+
+    <!-- Blocco / Pannello ordine -->
+    <div id="cart-bar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-2xl p-4 z-30 transition-transform duration-300 transform translate-y-full max-w-md mx-auto rounded-t-2xl max-h-[88vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+            <div>
+                <span class="text-xs text-slate-500 block">Il tuo ordine</span>
+                <span id="modal-cart-item-count" class="font-bold text-slate-800">0 prodotti</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="modal-cart-total-price" class="text-xl font-extrabold text-emerald-600">€0.00</span>
+                <button type="button" onclick="closeCheckout()" aria-label="Chiudi" class="text-slate-400 hover:text-slate-700 text-lg px-1.5">
+                    ✕
+                </button>
+            </div>
+        </div>
+
+        <form id="order-form" onsubmit="submitOrder(event)">
+            <div class="grid grid-cols-1 gap-2.5 mb-3">
+                <div class="order-details">
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="via" class="text-[11px] font-semibold text-slate-600">Indirizzo di consegna *</label>
+                            <button type="button" onclick="getLocation()" class="inline-flex items-center justify-center gap-1 py-1 px-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-700 transition text-[11px] font-semibold hover:bg-slate-100 shrink-0">
+                                <span>🛰️</span>
+                                <span>GPS</span>
+                            </button>
+                        </div>
+                        <input type="text" id="via" name="via" required placeholder="Via / Piazza e civico" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="name-input" class="block text-[11px] font-semibold text-slate-600 mb-1">Nome, Cognome, Dettagli luogo *</label>
+                    <input type="text" id="name-input" name="name" required placeholder="Es. Mario Rossi, citofono..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+
+            <!-- METODI DI PAGAMENTO -->
+            <div class="mb-4">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">METODO DI PAGAMENTO *</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="selectPayment('revolut')" data-payment="revolut" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
+                        <i class="fa-solid fa-bolt text-base"></i>
+                        <span>Revolut</span>
+                    </button>
+                    <button type="button" onclick="selectPayment('paypal')" data-payment="paypal" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
+                        <i class="fa-brands fa-paypal text-base"></i>
+                        <span>PayPal</span>
+                    </button>
+                    <button type="button" onclick="selectPayment('satispay')" data-payment="satispay" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
+                        <i class="fa-solid fa-mobile-screen-button text-base"></i>
+                        <span>Satispay</span>
+                    </button>
+                    <button type="button" onclick="selectPayment('contanti')" data-payment="contanti" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
+                        <i class="fa-solid fa-money-bill-wave text-base"></i>
+                        <span>Contanti</span>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 transition text-sm">
+                Invia ordine
+            </button>
+        </form>
+    </div>
+
+    <script>
+        let selectedPaymentMethod = null;
+        let itemCount = 0;
+        let totalPrice = 0;
+
+        function openCheckout() {
+            document.getElementById('cart-bar').classList.remove('translate-y-full');
+            document.getElementById('cart-backdrop').classList.remove('hidden');
+        }
+
+        function closeCheckout() {
+            document.getElementById('cart-bar').classList.add('translate-y-full');
+            document.getElementById('cart-backdrop').classList.add('hidden');
+        }
+
+        function selectPayment(method) {
+            selectedPaymentMethod = method;
+            document.querySelectorAll('.payment-btn').forEach(btn => {
+                const isSelected = btn.dataset.payment === method;
+                btn.classList.toggle('border-emerald-600', isSelected);
+                btn.classList.toggle('bg-emerald-50', isSelected);
+                btn.classList.toggle('text-emerald-700', isSelected);
+                btn.classList.toggle('border-slate-200', !isSelected);
+                btn.classList.toggle('bg-slate-50', !isSelected);
+                btn.classList.toggle('text-slate-600', !isSelected);
+            });
+        }
+
+        function getLocation() {
+            const viaInput = document.getElementById('via');
+            if (!navigator.geolocation) {
+                alert('Geolocalizzazione non supportata dal browser.');
+                return;
+            }
+            viaInput.placeholder = 'Rilevamento posizione...';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const { latitude, longitude } = pos.coords;
+                    viaInput.value = `GPS: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+                },
+                () => {
+                    viaInput.placeholder = 'Via / Piazza e civico';
+                    alert('Impossibile rilevare la posizione.');
+                }
+            );
+        }
+
+        function addSampleItem(price) {
+            itemCount += 1;
+            totalPrice += price;
+            const formatted = `€${totalPrice.toFixed(2)}`;
+            const label = `${itemCount} ${itemCount === 1 ? 'prodotto' : 'prodotti'}`;
+
+            document.getElementById('cart-item-count').textContent = label;
+            document.getElementById('modal-cart-item-count').textContent = label;
+            document.getElementById('cart-total-price').textContent = formatted;
+            document.getElementById('modal-cart-total-price').textContent = formatted;
+        }
+
+        function submitOrder(event) {
+            event.preventDefault();
+            if (!selectedPaymentMethod) {
+                alert('Seleziona un metodo di pagamento.');
+                return;
+            }
+            const via = document.getElementById('via').value.trim();
+            const nome = document.getElementById('name-input').value.trim();
+            alert(`Ordine confermato!\nIndirizzo: ${via}\nCliente: ${nome}\nPagamento: ${selectedPaymentMethod}`);
+            closeCheckout();
+        }
+    </script>
+</body>
+</html>
