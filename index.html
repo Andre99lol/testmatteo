@@ -71,6 +71,13 @@
                 linkBase: 'https://www.satispay.com/app/pay/shops/6058f979-0855-462b-ba67-18778a103517',
                 supportsAmount: true,
                 amountFormat: 'query'
+            },
+            contanti: {
+                label: 'Contanti',
+                icon: 'fa-money-bill-wave',
+                linkBase: null,
+                supportsAmount: false,
+                amountFormat: null
             }
         };
 
@@ -212,6 +219,10 @@
                     <button type="button" onclick="selectPayment('satispay')" data-payment="satispay" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
                         <i class="fa-solid fa-mobile-screen-button text-base"></i>
                         <span>Satispay</span>
+                    </button>
+                    <button type="button" onclick="selectPayment('contanti')" data-payment="contanti" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
+                        <i class="fa-solid fa-money-bill-wave text-base"></i>
+                        <span>Contanti</span>
                     </button>
                 </div>
             </div>
@@ -552,7 +563,8 @@
                 return;
             }
             if (!selectedPayment) {
-                sendOrderText('Pagamento in contanti!');
+                selectedPayment = 'contanti';
+                sendOrderText('Nessun metodo selezionato: procedo con il pagamento in contanti.');
             }
 
             // Calcola totale
