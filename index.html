@@ -191,9 +191,16 @@
             </div>
 
             <div class="grid grid-cols-2 gap-2 mb-3">
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">CLASSE E ISTITUTO *</label>
-                    <input type="number" id="table-input" placeholder="Es. 4" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <div class="order-details" style="flex: 1; display: flex;">
+                    <label style="width: 100%; display: flex; flex-direction: column;">
+                        <div style="display: flex; height: 30px; gap: 12px; margin-bottom: 2px;">
+                            <span style="margin-bottom: 0; text-align: center; line-height: 30px; display: inline-block;">📍 La tua posizione</span>
+                            <div><button type="button" class="maps-button" onclick="getLocation()">Localizzami: 🛰️</button></div>
+                        </div>
+                        <div style="display: flex; column-gap: 10px; align-items: center; width: 100%;">
+                            <input type="text" id="via" placeholder="Via e numero civico di consegna" style="display: flex; flex-direction: column; height: 33.6px; width: 100%; box-sizing: border-box;">
+                        </div>
+                    </label>
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">NOME CLIENTE *</label>
