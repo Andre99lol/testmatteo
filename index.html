@@ -378,6 +378,64 @@
 
     <script>
         // ============================================
+        // GPS
+        // ============================================
+
+        let coordinate = null;
+
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(showPosition, showError);
+            } else {
+                alert("Geolocalizzazione non supportata dal browser");
+            }
+        }
+
+        function showPosition(position) {
+            let lat = position.coords.latitude;
+            let lon = position.coords.longitude;
+            coordinate = `${lat},${lon}`;
+            
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&addressdetails=1`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.address) {
+                        let via = data.address.road || data.address.pedestrian || data.address.path || '';
+                        let civico = data.address.house_number || '';
+                        let cap = data.address.postcode || '';
+                        let citta = data.address.city || data.address.town || data.address.village || '';
+                        
+                        if (via && civico) {
+                            document.getElementById("via").value = `${via} ${civico}, ${citta}`;
+                        } else if (via) {
+                            document.getElementById("via").value = `${via}, ${citta}`;
+                        }
+                        
+                        if (cap) {
+                            console.log("CAP trovato:", cap);
+                        }
+                    }
+                })
+                .catch(error => console.error("Errore nel reverse geocoding:", error));
+        }
+
+        function showError(error) {
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    alert("Permesso negato. Per favore autorizza la geolocalizzazione.");
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    alert("Posizione non disponibile");
+                    break;
+                case error.TIMEOUT:
+                    alert("Timeout: richiesta troppo lunga");
+                    break;
+                default:
+                    alert("Errore sconosciuto");
+            }
+        }
+        
+        // ============================================
         // STATO
         // ============================================
         const cart = {};
