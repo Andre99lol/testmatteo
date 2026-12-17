@@ -4,9 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bar Afterlife - Menu Digitale</title>
-    <!-- Favicon standard (PNG / ICO / SVG) -->
     <link rel="icon" type="image/png" sizes="32x32" href="Logo2.png">
-    <!-- Icona per iPhone / iPad quando salvano il sito nella Home -->
     <link rel="apple-touch-icon" sizes="180x180" href="Logo2.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -23,8 +21,6 @@
         body { font-family: 'Inter', sans-serif; }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    
-        /* Colore custom: sovrascrive bg-emerald-600 */
         .bg-emerald-600 { background-color: rgb(144 49 147) !important; }
         .hover\:bg-emerald-700:hover { background-color: #E64A19 !important; }
         .text-emerald-600 { color: #4a85c0 !important; }
@@ -34,16 +30,10 @@
     </style>
 
     <script>
-        // ============================================
-        // CONFIGURAZIONE
-        // ============================================
-        const WHATSAPP_NUMBER = '393661413115'; // ⚠️ Numero WhatsApp bar (formato internazionale senza +)
-        const ADMIN_PASSWORD = 'admin123';       // ⚠️ CAMBIA QUESTA PASSWORD!
+        const WHATSAPP_NUMBER = '393661413115';
+        const ADMIN_PASSWORD = 'admin123';
         const STORAGE_KEY = 'bar_afterlife_menu_v1';
 
-        // ============================================
-        // METODI DI PAGAMENTO CON IMPORTO PRECOMPILATO
-        // ============================================
         const PAYMENT_METHODS = {
             revolut: {
                 label: 'Revolut',
@@ -75,9 +65,6 @@
             }
         };
 
-        // ============================================
-        // MENU DEFAULT
-        // ============================================
         const DEFAULT_MENU = [
             {
                 category: 'Caffetteria',
@@ -119,9 +106,6 @@
             }
         ];
 
-        // ============================================
-        // STORAGE
-        // ============================================
         function loadMenu() {
             try {
                 const saved = localStorage.getItem(STORAGE_KEY);
@@ -144,18 +128,16 @@
         ];
     </script>
 
-    <!-- ============================================ -->
     <!-- VISTA CLIENTE -->
-    <!-- ============================================ -->
     <div id="client-view" class="h-full flex flex-col">
         <header class="bg-white shadow-sm sticky top-0 z-20 px-4 py-3 flex items-center justify-between">
             <div class="flex items-center gap-3">
-                    <div id="header-logo" class="w-14 h-14 rounded-full bg-emerald-600 flex items-center justify-center shadow-md overflow-hidden shrink-0">
-                        <img src="Logo2.png" alt="Logo" class="w-full h-full object-cover">
-                    </div>
-                    <p id="header-status" class="text-xs text-emerald-600 font-medium flex items-center gap-1">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aperto
-                    </p>
+                <div id="header-logo" class="w-14 h-14 rounded-full bg-emerald-600 flex items-center justify-center shadow-md overflow-hidden shrink-0">
+                    <img src="Logo2.png" alt="Logo" class="w-full h-full object-cover">
+                </div>
+                <p id="header-status" class="text-xs text-emerald-600 font-medium flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aperto
+                </p>
             </div>
             <div class="flex items-center space-x-1">
                 <button onclick="openAdminLogin()" class="text-slate-400 hover:text-slate-700 p-2 rounded-full" title="Area Admin">
@@ -167,50 +149,25 @@
             </div>
         </header>
 
-        <nav class="bg-white border-b border-slate-200 sticky top-[61px] z-10 px-4 py-2 overflow-x-auto hide-scrollbar flex space-x-2">
-            <!-- Categories injected via JS -->
-        </nav>
+        <nav class="bg-white border-b border-slate-200 sticky top-[61px] z-10 px-4 py-2 overflow-x-auto hide-scrollbar flex space-x-2"></nav>
 
-        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-[480px] overflow-y-auto" id="menu-container">
-            <!-- Products injected via JS -->
-        </main>
+        <main class="flex-1 max-w-md w-full mx-auto p-4 pb-[480px] overflow-y-auto" id="menu-container"></main>
 
         <div id="cart-bar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg px-4 py-3 z-30 max-w-md mx-auto flex items-center justify-between gap-3">
-    <div>
-        <span class="text-xs text-slate-500 block">Il tuo ordine</span>
-        <span id="cart-item-count" class="font-bold text-slate-800 text-sm">0 prodotti</span>
-    </div>
-    <div class="flex items-center gap-3">
-        <span id="cart-total-price" class="text-lg font-extrabold text-emerald-600">€0.00</span>
-        <button type="button" onclick="goToOrderPage()" class="bg-emerald-600 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl hover:bg-emerald-700 transition shrink-0">
-            Conferma ordine
-        </button>
-    </div>
-</div>
-
-<script>
-    // Esempio di struttura carrello da salvare prima di andare su ordine.html
-    let cartItems = []; // es: [{ name: "Prodotto 1", price: 12.50, qty: 1 }]
-
-    function goToOrderPage() {
-        const orderData = {
-            items: cartItems,
-            total: cartItems.reduce((sum, item) => sum + item.price * item.qty, 0)
-        };
-        localStorage.setItem('currentOrder', JSON.stringify(orderData));
-        window.location.href = 'ordine.html';
-    }
-</script>
-
-            <p class="text-[10px] text-slate-400 mt-2 text-center leading-tight">
-                <i class="fa-solid fa-circle-info"></i> Dopo l'invio troverai il link di pagamento nel messaggio WhatsApp.
-            </p>
+            <div>
+                <span class="text-xs text-slate-500 block">Il tuo ordine</span>
+                <span id="cart-item-count" class="font-bold text-slate-800 text-sm">0 prodotti</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="cart-total-price" class="text-lg font-extrabold text-emerald-600">€0.00</span>
+                <button type="button" onclick="goToOrderPage()" class="bg-emerald-600 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl hover:bg-emerald-700 transition shrink-0">
+                    Conferma ordine
+                </button>
+            </div>
         </div>
     </div>
 
-    <!-- ============================================ -->
     <!-- VISTA ADMIN -->
-    <!-- ============================================ -->
     <div id="admin-view" class="hidden h-full flex flex-col">
         <header class="bg-slate-900 text-white shadow-md sticky top-0 z-20 px-4 py-3 flex items-center justify-between">
             <div class="flex items-center space-x-3">
@@ -254,10 +211,7 @@
         </main>
     </div>
 
-    <!-- ============================================ -->
     <!-- MODALI -->
-    <!-- ============================================ -->
-
     <div id="toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-[60] max-w-[90%] text-center">
         Messaggio di notifica
     </div>
@@ -267,9 +221,9 @@
             <h3 class="font-bold text-lg text-slate-900 mb-2">Come ordinare</h3>
             <p class="text-sm text-slate-600 mb-4 leading-relaxed">
                 1. Sfoglia il menu e seleziona i prodotti.<br>
-                2. Inserisci l'indirizzo di consegna e il tuo nome.<br>
-                3. Scegli il metodo di pagamento.<br>
-                4. Clicca "Invia Ordine": si aprirà WhatsApp con il messaggio che contiene il <strong>link di pagamento già con l'importo</strong>.<br>
+                2. Clicca "Conferma ordine".<br>
+                3. Nella pagina successiva inserisci indirizzo, nome e metodo di pagamento.<br>
+                4. Clicca "Invia ordine": si aprirà WhatsApp con il messaggio e il <strong>link di pagamento</strong>.<br>
                 5. Clicca il link nel messaggio per pagare!
             </p>
             <button onclick="closeInfoModal()" class="w-full bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-sm">Capito</button>
@@ -302,13 +256,10 @@
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative">
             <h3 id="category-modal-title" class="font-bold text-lg text-slate-900 mb-4">Nuova Categoria</h3>
             <input type="hidden" id="category-edit-index" value="-1">
-
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">NOME CATEGORIA *</label>
             <input type="text" id="category-name-input" placeholder="Es. Cocktail" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">ICONA</label>
             <div id="icon-picker" class="grid grid-cols-6 gap-2 mb-4"></div>
-
             <div class="grid grid-cols-2 gap-2">
                 <button onclick="closeCategoryModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Annulla</button>
                 <button onclick="saveCategory()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm">Salva</button>
@@ -320,19 +271,14 @@
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative max-h-[90vh] overflow-y-auto">
             <h3 id="product-modal-title" class="font-bold text-lg text-slate-900 mb-4">Nuovo Prodotto</h3>
             <input type="hidden" id="product-edit-id" value="">
-
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">CATEGORIA *</label>
             <select id="product-category-select" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
-
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">NOME PRODOTTO *</label>
             <input type="text" id="product-name-input" placeholder="Es. Mojito" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">DESCRIZIONE</label>
             <input type="text" id="product-desc-input" placeholder="Es. Rum, menta, lime" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">PREZZO (€) *</label>
             <input type="number" step="0.01" min="0" id="product-price-input" placeholder="Es. 5.50" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-
             <div class="grid grid-cols-2 gap-2">
                 <button onclick="closeProductModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm">Annulla</button>
                 <button onclick="saveProduct()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm">Salva</button>
@@ -342,76 +288,15 @@
 
     <script>
         // ============================================
-        // GPS
-        // ============================================
-
-        let coordinate = null;
-
-        function getLocation() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(showPosition, showError);
-            } else {
-                alert("Geolocalizzazione non supportata dal browser");
-            }
-        }
-
-        function showPosition(position) {
-            let lat = position.coords.latitude;
-            let lon = position.coords.longitude;
-            coordinate = `${lat},${lon}`;
-            
-            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&addressdetails=1`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.address) {
-                        let via = data.address.road || data.address.pedestrian || data.address.path || '';
-                        let civico = data.address.house_number || '';
-                        let cap = data.address.postcode || '';
-                        let citta = data.address.city || data.address.town || data.address.village || '';
-                        
-                        if (via && civico) {
-                            document.getElementById("via").value = `${via} ${civico}, ${citta}`;
-                        } else if (via) {
-                            document.getElementById("via").value = `${via}, ${citta}`;
-                        }
-                        
-                        if (cap) {
-                            console.log("CAP trovato:", cap);
-                        }
-                    }
-                })
-                .catch(error => console.error("Errore nel reverse geocoding:", error));
-        }
-
-        function showError(error) {
-            switch(error.code) {
-                case error.PERMISSION_DENIED:
-                    alert("Permesso negato. Per favore autorizza la geolocalizzazione.");
-                    break;
-                case error.POSITION_UNAVAILABLE:
-                    alert("Posizione non disponibile");
-                    break;
-                case error.TIMEOUT:
-                    alert("Timeout: richiesta troppo lunga");
-                    break;
-                default:
-                    alert("Errore sconosciuto");
-            }
-        }
-        
-        // ============================================
         // STATO
         // ============================================
         const cart = {};
-        let selectedPayment = null;
         let selectedIcon = 'fa-mug-hot';
 
-        // ============================================
-        // INIT
-        // ============================================
         document.addEventListener('DOMContentLoaded', () => {
             renderCategoriesNav();
             renderMenu();
+            updateCartSummary();
         });
 
         // ============================================
@@ -492,19 +377,22 @@
         function updateCartSummary() {
             let totalItems = 0;
             let totalPrice = 0;
+            const items = [];
             for (const [id, qty] of Object.entries(cart)) {
                 const item = findItemById(Number(id));
                 if (item) {
                     totalItems += qty;
                     totalPrice += item.price * qty;
+                    items.push({ id: item.id, name: item.name, price: item.price, qty: qty });
                 }
             }
             const cartBar = document.getElementById('cart-bar');
             document.getElementById('cart-item-count').textContent = `${totalItems} prodott${totalItems === 1 ? 'o' : 'i'}`;
             document.getElementById('cart-total-price').textContent = `€${totalPrice.toFixed(2)}`;
 
-            if (totalItems > 0) cartBar.classList.remove('translate-y-full');
-            else cartBar.classList.add('translate-y-full');
+            // Salva il carrello per ordine.html
+            window.cartItems = items;
+            window.cartTotal = totalPrice;
         }
 
         function findItemById(id) {
@@ -516,42 +404,19 @@
         }
 
         // ============================================
-        // SELEZIONE METODO DI PAGAMENTO
+        // VAI ALLA PAGINA ORDINE
         // ============================================
-        function selectPayment(method) {
-            selectedPayment = method;
-            document.querySelectorAll('.payment-btn').forEach(btn => {
-                if (btn.dataset.payment === method) {
-                    btn.className = 'payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-700 transition text-[11px] font-semibold';
-                } else {
-                    btn.className = 'payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100';
-                }
-            });
-        }
-
-        // ============================================
-        // COSTRUZIONE LINK DI PAGAMENTO CON IMPORTO
-        // ============================================
-        function buildPaymentUrl(method, amount) {
-            const payInfo = PAYMENT_METHODS[method];
-            if (!payInfo) return null;
-
-            const isConfigured = payInfo.linkBase &&
-                !payInfo.linkBase.includes('tuonome') &&
-                !payInfo.linkBase.includes('TUO_ID_SHOP');
-
-            if (!isConfigured) return null;
-
-            let url = payInfo.linkBase;
-            if (payInfo.supportsAmount && amount > 0) {
-                if (payInfo.amountFormat === 'path') {
-                    url = `${payInfo.linkBase}/${amount.toFixed(2)}`;
-                } else if (payInfo.amountFormat === 'query') {
-                    const cents = Math.round(amount * 100);
-                    url = `${payInfo.linkBase}?amount=${cents}`;
-                }
+        function goToOrderPage() {
+            if (Object.keys(cart).length === 0) {
+                sendOrderText('Aggiungi almeno un prodotto all\'ordine!');
+                return;
             }
-            return url;
+            const orderData = {
+                items: window.cartItems || [],
+                total: window.cartTotal || 0
+            };
+            localStorage.setItem('currentOrder', JSON.stringify(orderData));
+            window.location.href = 'ordine.html';
         }
 
         // ============================================
@@ -563,80 +428,6 @@
             toast.style.opacity = '1';
             clearTimeout(window._toastTimer);
             window._toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
-        }
-
-        // ============================================
-        // INVIO ORDINE CON LINK DI PAGAMENTO NEL MESSAGGIO
-        // ============================================
-        function sendOrderToWhatsApp() {
-            const address = document.getElementById('via').value.trim();
-            const name = document.getElementById('name-input').value.trim();
-
-            // Validazioni
-            if (Object.keys(cart).length === 0) {
-                sendOrderText('Aggiungi almeno un prodotto all\'ordine!');
-                return;
-            }
-            if (!address) {
-                sendOrderText('Inserisci l\'indirizzo di consegna!');
-                document.getElementById('via').focus();
-                return;
-            }
-            if (!name) {
-                sendOrderText('Inserisci il tuo nome!');
-                document.getElementById('name-input').focus();
-                return;
-            }
-            if (!selectedPayment) {
-                selectedPayment = 'contanti';
-                sendOrderText('Nessun metodo selezionato: procedo con il pagamento in contanti.');
-            }
-
-            // Calcola totale
-            let totalPrice = 0;
-            const orderLines = [];
-            for (const [id, qty] of Object.entries(cart)) {
-                const item = findItemById(Number(id));
-                if (item) {
-                    const subtotal = item.price * qty;
-                    totalPrice += subtotal;
-                    orderLines.push(`• ${qty}x ${item.name} (€${subtotal.toFixed(2)})`);
-                }
-            }
-
-            // Costruisci link pagamento con importo
-            const paymentUrl = buildPaymentUrl(selectedPayment, totalPrice);
-            const payInfo = PAYMENT_METHODS[selectedPayment];
-
-            // Messaggio WhatsApp
-            let message = `🚀 *NUOVO ORDINE AL BAR* 🚀\n\n`;
-            message += `📍 *Indirizzo:* ${address}\n`;
-            if (coordinate) {
-                message += `🛰️ *GPS:* https://www.google.com/maps?q=${coordinate}\n`;
-            }
-            message += `👤 *Cliente:* ${name}\n\n`;
-            message += `📋 *Dettaglio ordine:*\n`;
-            message += orderLines.join('\n') + '\n\n';
-            message += `💰 *TOTALE:* €${totalPrice.toFixed(2)}\n`;
-            message += `💳 *Metodo:* ${payInfo.label}\n\n`;
-
-            if (paymentUrl) {
-                message += `🔗 *PAGA QUI:*\n${paymentUrl}\n\n`;
-                message += `👆 Clicca il link per pagare €${totalPrice.toFixed(2)} con ${payInfo.label}`;
-            } else {
-                message += `⚠️ _Pagamento in contanti al tavolo_`;
-            }
-
-            // Apri WhatsApp
-            const encodedMessage = encodeURIComponent(message);
-            const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
-            window.open(whatsappUrl, '_blank');
-
-            if (paymentUrl) {
-                sendOrderText(`Ordine inviato! Trovi il link di pagamento nel messaggio.`);
-            } else {
-                sendOrderText(`⚠️ Link ${payInfo.label} non configurato. Pagamento in contanti.`);
-            }
         }
 
         // ============================================
