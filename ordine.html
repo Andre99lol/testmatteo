@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
 <html lang="it">
 <head>
     <meta charset="UTF-8">
@@ -21,12 +20,10 @@
             </a>
         </div>
 
-        <!-- Elenco prodotti ordinati -->
         <div id="order-items-list" class="space-y-2 text-sm">
             <p class="text-slate-400 text-xs">Nessun prodotto caricato.</p>
         </div>
 
-        <!-- Conteggio e totale -->
         <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
             <span id="cart-item-count" class="text-sm font-semibold text-slate-700">0 prodotti</span>
             <span id="cart-total-price" class="text-xl font-extrabold text-emerald-600">€0.00</span>
@@ -51,7 +48,6 @@
                 </div>
             </div>
 
-            <!-- METODI DI PAGAMENTO -->
             <div class="mb-4">
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">METODO DI PAGAMENTO *</label>
                 <div class="grid grid-cols-2 gap-2">
@@ -75,14 +71,24 @@
             </div>
 
             <button type="submit" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 transition text-sm">
-                Invia ordine
+                Invia ordine su WhatsApp
             </button>
         </form>
     </div>
 
     <script>
+        const WHATSAPP_NUMBER = '393661413115';
+
+        const PAYMENT_METHODS = {
+            revolut: { label: 'Revolut', linkBase: 'https://revolut.me/gaetanb2pm', supportsAmount: false, amountFormat: 'path' },
+            paypal: { label: 'PayPal', linkBase: 'https://paypal.me/GaetanoCollodoro', supportsAmount: true, amountFormat: 'path' },
+            satispay: { label: 'Satispay', linkBase: 'https://www.satispay.com/app/pay/shops/6058f979-0855-462b-ba67-18778a103517', supportsAmount: true, amountFormat: 'query' },
+            contanti: { label: 'Contanti', linkBase: null, supportsAmount: false, amountFormat: null }
+        };
+
         let selectedPaymentMethod = null;
         let orderData = { items: [], total: 0 };
+        let coordinate = null;
 
         window.addEventListener('DOMContentLoaded', () => {
             const raw = localStorage.getItem('currentOrder');
@@ -130,13 +136,46 @@
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
                     const { latitude, longitude } = pos.coords;
+                    coordinate = `${latitude},${longitude}`;
                     viaInput.value = `GPS: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+                    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`)
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.address) {
+                                const via = data.address.road || data.address.pedestrian || data.address.path || '';
+                                const civico = data.address.house_number || '';
+                                const citta = data.address.city || data.address.town || data.address.village || '';
+                                if (via && civico) viaInput.value = `${via} ${civico}, ${citta}`;
+                                else if (via) viaInput.value = `${via}, ${citta}`;
+                            }
+                        })
+                        .catch(() => {});
                 },
                 () => {
                     viaInput.placeholder = 'Via / Piazza e civico';
                     alert('Impossibile rilevare la posizione.');
                 }
             );
+        }
+
+        function buildPaymentUrl(method, amount) {
+            const payInfo = PAYMENT_METHODS[method];
+            if (!payInfo) return null;
+            const isConfigured = payInfo.linkBase &&
+                !payInfo.linkBase.includes('tuonome') &&
+                !payInfo.linkBase.includes('TUO_ID_SHOP');
+            if (!isConfigured) return null;
+
+            let url = payInfo.linkBase;
+            if (payInfo.supportsAmount && amount > 0) {
+                if (payInfo.amountFormat === 'path') {
+                    url = `${payInfo.linkBase}/${amount.toFixed(2)}`;
+                } else if (payInfo.amountFormat === 'query') {
+                    const cents = Math.round(amount * 100);
+                    url = `${payInfo.linkBase}?amount=${cents}`;
+                }
+            }
+            return url;
         }
 
         function submitOrder(event) {
@@ -147,16 +186,34 @@
             }
             const via = document.getElementById('via').value.trim();
             const nome = document.getElementById('name-input').value.trim();
-            const riepilogoArticoli = orderData.items.map(i => `${i.qty || 1}x ${i.name}`).join(', ');
+            if (!via || !nome) {
+                alert('Compila indirizzo e nome.');
+                return;
+            }
 
-            alert(
-                `Ordine pronto!\n` +
-                `Articoli: ${riepilogoArticoli || '-'}\n` +
-                `Totale: €${Number(orderData.total || 0).toFixed(2)}\n` +
-                `Indirizzo: ${via}\n` +
-                `Cliente: ${nome}\n` +
-                `Pagamento: ${selectedPaymentMethod}`
-            );
+            const orderLines = orderData.items.map(i => `• ${i.qty || 1}x ${i.name} (€${(i.price * (i.qty || 1)).toFixed(2)})`);
+            const paymentUrl = buildPaymentUrl(selectedPaymentMethod, orderData.total);
+            const payInfo = PAYMENT_METHODS[selectedPaymentMethod];
+
+            let message = `🚀 *NUOVO ORDINE AL BAR* 🚀\n\n`;
+            message += `📍 *Indirizzo:* ${via}\n`;
+            if (coordinate) {
+                message += `🛰️ *GPS:* https://www.google.com/maps?q=${coordinate}\n`;
+            }
+            message += `👤 *Cliente:* ${nome}\n\n`;
+            message += `📋 *Dettaglio ordine:*\n${orderLines.join('\n')}\n\n`;
+            message += `💰 *TOTALE:* €${Number(orderData.total).toFixed(2)}\n`;
+            message += `💳 *Metodo:* ${payInfo.label}\n\n`;
+
+            if (paymentUrl) {
+                message += `🔗 *PAGA QUI:*\n${paymentUrl}\n\n`;
+                message += `👆 Clicca il link per pagare €${Number(orderData.total).toFixed(2)} con ${payInfo.label}`;
+            } else {
+                message += `⚠️ _Pagamento in contanti alla consegna_`;
+            }
+
+            const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
         }
     </script>
 </body>
