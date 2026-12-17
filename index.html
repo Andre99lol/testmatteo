@@ -48,8 +48,6 @@
             revolut: {
                 label: 'Revolut',
                 icon: 'fa-bolt',
-                // ⚠️ Sostituisci "tuonome" con il tuo username Revolut
-                // Link con importo: https://revolut.me/tuonome/15.50
                 linkBase: 'https://revolut.me/gaetanb2pm',
                 supportsAmount: true,
                 amountFormat: 'path'
@@ -57,8 +55,6 @@
             paypal: {
                 label: 'PayPal',
                 icon: 'fa-paypal',
-                // ⚠️ Sostituisci "tuonome" con il tuo username PayPal.me
-                // Link con importo: https://paypal.me/tuonome/15.50
                 linkBase: 'https://paypal.me/GaetanoCollodoro',
                 supportsAmount: true,
                 amountFormat: 'path'
@@ -66,8 +62,6 @@
             satispay: {
                 label: 'Satispay',
                 icon: 'fa-mobile-screen-button',
-                // ⚠️ Sostituisci con il link da Satispay Business
-                // Link con importo: https://www.satispay.com/app/pay/shops/ID?amount=1550 (centesimi)
                 linkBase: 'https://www.satispay.com/app/pay/shops/6058f979-0855-462b-ba67-18778a103517',
                 supportsAmount: true,
                 amountFormat: 'query'
@@ -304,7 +298,7 @@
             <h3 class="font-bold text-lg text-slate-900 mb-2">Come ordinare</h3>
             <p class="text-sm text-slate-600 mb-4 leading-relaxed">
                 1. Sfoglia il menu e seleziona i prodotti.<br>
-                2. Inserisci il numero del tavolo e il tuo nome.<br>
+                2. Inserisci l'indirizzo di consegna e il tuo nome.<br>
                 3. Scegli il metodo di pagamento.<br>
                 4. Clicca "Invia Ordine": si aprirà WhatsApp con il messaggio che contiene il <strong>link di pagamento già con l'importo</strong>.<br>
                 5. Clicca il link nel messaggio per pagare!
@@ -582,10 +576,8 @@
             let url = payInfo.linkBase;
             if (payInfo.supportsAmount && amount > 0) {
                 if (payInfo.amountFormat === 'path') {
-                    // Revolut e PayPal: importo nel path
                     url = `${payInfo.linkBase}/${amount.toFixed(2)}`;
                 } else if (payInfo.amountFormat === 'query') {
-                    // Satispay: importo in centesimi
                     const cents = Math.round(amount * 100);
                     url = `${payInfo.linkBase}?amount=${cents}`;
                 }
@@ -608,7 +600,7 @@
         // INVIO ORDINE CON LINK DI PAGAMENTO NEL MESSAGGIO
         // ============================================
         function sendOrderToWhatsApp() {
-            const table = document.getElementById('table-input').value.trim();
+            const address = document.getElementById('via').value.trim();
             const name = document.getElementById('name-input').value.trim();
 
             // Validazioni
@@ -616,9 +608,9 @@
                 sendOrderText('Aggiungi almeno un prodotto all\'ordine!');
                 return;
             }
-            if (!table) {
-                sendOrderText('Inserisci il numero del tavolo!');
-                document.getElementById('table-input').focus();
+            if (!address) {
+                sendOrderText('Inserisci l\'indirizzo di consegna!');
+                document.getElementById('via').focus();
                 return;
             }
             if (!name) {
@@ -649,7 +641,10 @@
 
             // Messaggio WhatsApp
             let message = `🚀 *NUOVO ORDINE AL BAR* 🚀\n\n`;
-            message += `📍 *Tavolo:* ${table}\n`;
+            message += `📍 *Indirizzo:* ${address}\n`;
+            if (coordinate) {
+                message += `🛰️ *GPS:* https://www.google.com/maps?q=${coordinate}\n`;
+            }
             message += `👤 *Cliente:* ${name}\n\n`;
             message += `📋 *Dettaglio ordine:*\n`;
             message += orderLines.join('\n') + '\n\n';
