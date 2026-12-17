@@ -175,63 +175,32 @@
             <!-- Products injected via JS -->
         </main>
 
-        <div id="cart-bar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg p-4 z-30 transition-transform duration-300 transform translate-y-full max-w-md mx-auto rounded-t-2xl max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between mb-3">
-                <div>
-                    <span class="text-xs text-slate-500 block">Il tuo ordine</span>
-                    <span id="cart-item-count" class="font-bold text-slate-800">0 prodotti</span>
-                </div>
-                <span id="cart-total-price" class="text-xl font-extrabold text-emerald-600">€0.00</span>
-            </div>
+        <div id="cart-bar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg px-4 py-3 z-30 max-w-md mx-auto flex items-center justify-between gap-3">
+    <div>
+        <span class="text-xs text-slate-500 block">Il tuo ordine</span>
+        <span id="cart-item-count" class="font-bold text-slate-800 text-sm">0 prodotti</span>
+    </div>
+    <div class="flex items-center gap-3">
+        <span id="cart-total-price" class="text-lg font-extrabold text-emerald-600">€0.00</span>
+        <button type="button" onclick="goToOrderPage()" class="bg-emerald-600 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl hover:bg-emerald-700 transition shrink-0">
+            Conferma ordine
+        </button>
+    </div>
+</div>
 
-            <div class="grid grid-cols-2 gap-2 mb-3">
-                <div class="order-details" style="flex: 1; display: flex;">
-                    <label style="width: 100%; display: flex; flex-direction: column;">
-                        <div class="grid grid-rows-2">
-                        <div style="display: flex; height: 10px; gap: 6px;">
-                            <button type="button" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100" onclick="getLocation()">🛰️ GPS</button>
-                        </div>
-                        <div style="display: flex; column-gap: 10px; align-items: center; width: 100%;">
-                            <input type="text" id="via" placeholder="indirizzo di consegna" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        </div>
-                        </div>
-                    </label>
-                </div>
-                
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nome, Cognome, Dettagli luogo *</label>
-                    <input type="text" id="name-input" placeholder="Es. Mario" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-            </div>
+<script>
+    // Esempio di struttura carrello da salvare prima di andare su ordine.html
+    let cartItems = []; // es: [{ name: "Prodotto 1", price: 12.50, qty: 1 }]
 
-            <!-- METODI DI PAGAMENTO -->
-            <div class="mb-3">
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">METODO DI PAGAMENTO *</label>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="selectPayment('revolut')" data-payment="revolut" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
-                        <i class="fa-solid fa-bolt text-base"></i>
-                        <span>Revolut</span>
-                    </button>
-                    <button type="button" onclick="selectPayment('paypal')" data-payment="paypal" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
-                        <i class="fa-brands fa-paypal text-base"></i>
-                        <span>PayPal</span>
-                    </button>
-                    <button type="button" onclick="selectPayment('satispay')" data-payment="satispay" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
-                        <i class="fa-solid fa-mobile-screen-button text-base"></i>
-                        <span>Satispay</span>
-                    </button>
-                    <button type="button" onclick="selectPayment('contanti')" data-payment="contanti" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
-                        <i class="fa-solid fa-money-bill-wave text-base"></i>
-                        <span>Contanti</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Pulsante unico WhatsApp -->
-            <button onclick="sendOrderToWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition active:scale-[0.98]">
-                <i class="fa-brands fa-whatsapp text-xl"></i>
-                <span>Invia Ordine su WhatsApp</span>
-            </button>
+    function goToOrderPage() {
+        const orderData = {
+            items: cartItems,
+            total: cartItems.reduce((sum, item) => sum + item.price * item.qty, 0)
+        };
+        localStorage.setItem('currentOrder', JSON.stringify(orderData));
+        window.location.href = 'ordine.html';
+    }
+</script>
 
             <p class="text-[10px] text-slate-400 mt-2 text-center leading-tight">
                 <i class="fa-solid fa-circle-info"></i> Dopo l'invio troverai il link di pagamento nel messaggio WhatsApp.
