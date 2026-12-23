@@ -33,23 +33,28 @@
             <div class="grid grid-cols-1 gap-2.5 mb-3">
                 <div class="flex flex-col gap-1.5">
                     <div class="flex items-center justify-between gap-2">
-                        <label for="via" class="text-[11px] font-semibold text-slate-600">Indirizzo di consegna *</label>
+                        <label for="via" class="text-[11px] font-semibold text-slate-600">Indirizzo di consegna <span class="text-slate-400 font-normal">(opzionale)</span></label>
                         <button type="button" onclick="getLocation()" class="inline-flex items-center justify-center gap-1 py-1 px-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-700 transition text-[11px] font-semibold hover:bg-slate-100 shrink-0">
                             <span>🛰️</span>
                             <span>GPS</span>
                         </button>
                     </div>
-                    <input type="text" id="via" name="via" required placeholder="Via / Piazza e civico" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <input type="text" id="via" name="via" placeholder="Via / Piazza e civico (lascia vuoto per ritiro al bar)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
                 <div>
                     <label for="name-input" class="block text-[11px] font-semibold text-slate-600 mb-1">Nome, Cognome, Dettagli luogo *</label>
                     <input type="text" id="name-input" name="name" required placeholder="Es. Mario Rossi, citofono..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
+
+                <div>
+                    <label for="delivery-time" class="block text-[11px] font-semibold text-slate-600 mb-1">Orario di consegna <span class="text-slate-400 font-normal">(opzionale)</span></label>
+                    <input type="time" id="delivery-time" name="delivery_time" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
             </div>
 
             <div class="mb-4">
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">METODO DI PAGAMENTO *</label>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">METODO DI PAGAMENTO <span class="text-slate-400 font-normal">(opzionale)</span></label>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="selectPayment('revolut')" data-payment="revolut" class="payment-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition text-[11px] font-semibold hover:bg-slate-100">
                         <i class="fa-solid fa-bolt text-base"></i>
@@ -152,7 +157,7 @@
                         .catch(() => {});
                 },
                 () => {
-                    viaInput.placeholder = 'Via / Piazza e civico';
+                    viaInput.placeholder = 'Via / Piazza e civico (lascia vuoto per ritiro al bar)';
                     alert('Impossibile rilevare la posizione.');
                 }
             );
@@ -180,25 +185,34 @@
 
         function submitOrder(event) {
             event.preventDefault();
-            if (!selectedPaymentMethod) {
-                alert('Seleziona un metodo di pagamento.');
-                return;
-            }
+
             const via = document.getElementById('via').value.trim();
             const nome = document.getElementById('name-input').value.trim();
-            if (!via || !nome) {
-                alert('Compila indirizzo e nome.');
+            const deliveryTime = document.getElementById('delivery-time').value;
+
+            if (!nome) {
+                alert('Inserisci il tuo nome.');
                 return;
             }
 
+            // Metodo pagamento: se non selezionato, default contanti
+            const paymentMethod = selectedPaymentMethod || 'contanti';
+            const payInfo = PAYMENT_METHODS[paymentMethod];
+
+            // Indirizzo: se vuoto, RITIRO AL BAR!
+            const isRitiro = !via;
+            const indirizzoLabel = isRitiro ? 'RITIRO AL BAR!' : via;
+
             const orderLines = orderData.items.map(i => `• ${i.qty || 1}x ${i.name} (€${(i.price * (i.qty || 1)).toFixed(2)})`);
-            const paymentUrl = buildPaymentUrl(selectedPaymentMethod, orderData.total);
-            const payInfo = PAYMENT_METHODS[selectedPaymentMethod];
+            const paymentUrl = buildPaymentUrl(paymentMethod, orderData.total);
 
             let message = `🚀 *NUOVO ORDINE AL BAR* 🚀\n\n`;
-            message += `📍 *Indirizzo:* ${via}\n`;
-            if (coordinate) {
+            message += `📍 *Indirizzo:* ${indirizzoLabel}\n`;
+            if (!isRitiro && coordinate) {
                 message += `🛰️ *GPS:* https://www.google.com/maps?q=${coordinate}\n`;
+            }
+            if (deliveryTime) {
+                message += `🕐 *Orario consegna:* ${deliveryTime}\n`;
             }
             message += `👤 *Cliente:* ${nome}\n\n`;
             message += `📋 *Dettaglio ordine:*\n${orderLines.join('\n')}\n\n`;
