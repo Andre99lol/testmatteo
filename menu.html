@@ -7,8 +7,8 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Bar Afterlife - Menu Digitale</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="Logo2.png?v=4">
-    <link rel="apple-touch-icon" sizes="180x180" href="Logo2.png?v=4">
+    <link rel="icon" type="image/png" sizes="32x32" href="Logo2.png?v=5">
+    <link rel="apple-touch-icon" sizes="180x180" href="Logo2.png?v=5">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -108,7 +108,7 @@
         <header class="bg-white shadow-sm sticky top-0 z-20 px-4 py-3 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div id="header-logo" class="w-14 h-14 rounded-full bg-emerald-600 flex items-center justify-center shadow-md overflow-hidden shrink-0">
-                    <img src="Logo2.png?v=4" alt="Logo" class="w-full h-full object-cover">
+                    <img src="Logo2.png?v=5" alt="Logo" class="w-full h-full object-cover">
                 </div>
                 <p id="header-status" class="text-xs text-emerald-600 font-medium flex items-center gap-1">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aperto
@@ -264,10 +264,48 @@
 
     <script>
         // ============================================
-        // INIZIALIZZAZIONE (dopo che il DOM è pronto)
+        // NORMALIZZAZIONE DATI FIREBASE
         // ============================================
-        document.addEventListener('DOMContentLoaded', () => {
-            // 1. Inizializza Firebase
+        function normalizeMenu(val) {
+            if (!val) return [];
+            const categories = Array.isArray(val) ? val : Object.values(val);
+            return categories.map(cat => {
+                if (!cat) return { category: '', icon: 'fa-mug-hot', items: [] };
+                const rawItems = cat.items;
+                let items = [];
+                if (rawItems) {
+                    items = Array.isArray(rawItems) ? rawItems : Object.values(rawItems);
+                }
+                return {
+                    category: cat.category || '',
+                    icon: cat.icon || 'fa-mug-hot',
+                    items: items.filter(Boolean).map(item => ({
+                        id: Number(item.id) || 0,
+                        name: item.name || '',
+                        description: item.description || '',
+                        price: Number(item.price) || 0
+                    }))
+                };
+            });
+        }
+
+        // ============================================
+        // INIZIALIZZAZIONE ROBUSTA
+        // ============================================
+        function initApp() {
+            console.log('initApp: avvio');
+
+            // 1. Render iniziale con il menu di default
+            try {
+                renderCategoriesNav();
+                renderMenu();
+                updateCartSummary();
+                console.log('initApp: render iniziale OK');
+            } catch (e) {
+                console.error('initApp: errore render iniziale', e);
+            }
+
+            // 2. Inizializza Firebase
             try {
                 const firebaseConfig = {
                     databaseURL: 'https://barafterlife99-default-rtdb.europe-west1.firebasedatabase.app/'
@@ -275,43 +313,47 @@
                 firebase.initializeApp(firebaseConfig);
                 db = firebase.database();
                 menuRef = db.ref('bar_afterlife/menu');
+                console.log('initApp: Firebase inizializzato');
             } catch (e) {
-                console.error('Errore inizializzazione Firebase:', e);
+                console.error('initApp: errore inizializzazione Firebase', e);
                 sendOrderText('Errore connessione Firebase');
+                return;
             }
 
-            // 2. Listener realtime (solo se Firebase è pronto)
-            if (menuRef) {
-                menuRef.on('value', (snapshot) => {
-                    const val = snapshot.val();
-                    if (val && Array.isArray(val) && val.length > 0) {
-                        menuData = val;
-                    } else {
-                        menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
-                        menuRef.set(menuData).catch(e => console.error('Init menu error', e));
-                    }
-                    firebaseReady = true;
+            // 3. Listener realtime
+            menuRef.on('value', (snapshot) => {
+                console.log('Firebase: dati ricevuti');
+                const val = snapshot.val();
+                if (val) {
+                    menuData = normalizeMenu(val);
+                } else {
+                    menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
+                    menuRef.set(menuData).catch(e => console.error('Init menu error', e));
+                }
+                firebaseReady = true;
 
-                    const clientView = document.getElementById('client-view');
-                    const adminView = document.getElementById('admin-view');
-                    if (clientView && !clientView.classList.contains('hidden')) {
-                        renderCategoriesNav();
-                        renderMenu();
-                        updateCartSummary();
-                    } else if (adminView && !adminView.classList.contains('hidden')) {
-                        renderAdmin();
-                    }
-                }, (error) => {
-                    console.error('Firebase read error:', error);
-                    sendOrderText('Errore connessione menu');
-                });
-            }
+                const clientView = document.getElementById('client-view');
+                const adminView = document.getElementById('admin-view');
+                if (clientView && !clientView.classList.contains('hidden')) {
+                    renderCategoriesNav();
+                    renderMenu();
+                    updateCartSummary();
+                } else if (adminView && !adminView.classList.contains('hidden')) {
+                    renderAdmin();
+                }
+                console.log('Firebase: render aggiornato');
+            }, (error) => {
+                console.error('Firebase read error:', error);
+                sendOrderText('Errore connessione menu');
+            });
+        }
 
-            // 3. Render iniziale con il menu di default
-            renderCategoriesNav();
-            renderMenu();
-            updateCartSummary();
-        });
+        // Avvia quando il DOM è pronto
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
 
         // ============================================
         // SALVATAGGIO SU FIREBASE
@@ -333,7 +375,7 @@
         function renderCategoriesNav() {
             const nav = document.querySelector('#client-view nav');
             if (!nav) return;
-            if (menuData.length === 0) { nav.innerHTML = ''; return; }
+            if (!menuData || menuData.length === 0) { nav.innerHTML = ''; return; }
             nav.innerHTML = menuData.map((cat, index) => `
                 <button onclick="filterCategory('${escapeAttr(cat.category)}')" class="category-btn flex items-center space-x-2 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition ${index === 0 ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
                     <i class="fa-solid ${cat.icon}"></i>
@@ -356,7 +398,8 @@
 
         function renderMenu() {
             const container = document.getElementById('menu-container');
-            if (menuData.length === 0) {
+            if (!container) return;
+            if (!menuData || menuData.length === 0) {
                 container.innerHTML = `<div class="text-center text-slate-500 text-sm py-10">Il menu è vuoto.</div>`;
                 return;
             }
@@ -366,7 +409,7 @@
                         <i class="fa-solid ${cat.icon} text-emerald-600"></i> ${escapeHtml(cat.category)}
                     </h2>
                     <div class="space-y-3">
-                        ${cat.items.length === 0 
+                        ${(!cat.items || cat.items.length === 0)
                             ? `<p class="text-xs text-slate-400 italic px-1">Nessun prodotto in questa categoria.</p>`
                             : cat.items.map(item => `
                             <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/60 flex items-center justify-between gap-3">
@@ -415,21 +458,24 @@
                 }
             }
             const cartBar = document.getElementById('cart-bar');
-            document.getElementById('cart-item-count').textContent = `${totalItems} prodott${totalItems === 1 ? 'o' : 'i'}`;
-            document.getElementById('cart-total-price').textContent = `€${totalPrice.toFixed(2)}`;
+            if (cartBar) {
+                document.getElementById('cart-item-count').textContent = `${totalItems} prodott${totalItems === 1 ? 'o' : 'i'}`;
+                document.getElementById('cart-total-price').textContent = `€${totalPrice.toFixed(2)}`;
+                if (totalItems > 0) {
+                    cartBar.classList.remove('translate-y-full');
+                } else {
+                    cartBar.classList.add('translate-y-full');
+                }
+            }
 
             window.cartItems = items;
             window.cartTotal = totalPrice;
-
-            if (totalItems > 0) {
-                cartBar.classList.remove('translate-y-full');
-            } else {
-                cartBar.classList.add('translate-y-full');
-            }
         }
 
         function findItemById(id) {
+            if (!menuData) return null;
             for (const cat of menuData) {
+                if (!cat.items) continue;
                 const found = cat.items.find(i => i.id === id);
                 if (found) return found;
             }
@@ -449,7 +495,7 @@
                 total: window.cartTotal || 0
             };
             localStorage.setItem('currentOrder', JSON.stringify(orderData));
-            window.location.href = 'ordine.html?v=4';
+            window.location.href = 'ordine.html?v=5';
         }
 
         // ============================================
@@ -457,6 +503,7 @@
         // ============================================
         function sendOrderText(text) {
             const toast = document.getElementById('toast');
+            if (!toast) return;
             toast.textContent = text;
             toast.style.opacity = '1';
             clearTimeout(window._toastTimer);
@@ -513,7 +560,8 @@
 
         function renderAdminCategories() {
             const container = document.getElementById('admin-categories-list');
-            if (menuData.length === 0) {
+            if (!container) return;
+            if (!menuData || menuData.length === 0) {
                 container.innerHTML = `<p class="text-xs text-slate-400 italic">Nessuna categoria. Creane una!</p>`;
                 return;
             }
@@ -522,7 +570,7 @@
                     <div class="flex items-center gap-2">
                         <i class="fa-solid ${cat.icon} text-emerald-600"></i>
                         <span class="text-sm font-semibold text-slate-800">${escapeHtml(cat.category)}</span>
-                        <span class="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-full">${cat.items.length}</span>
+                        <span class="text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-full">${cat.items ? cat.items.length : 0}</span>
                     </div>
                     <div class="flex items-center space-x-1">
                         <button onclick="openCategoryModal(${idx})" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center justify-center" title="Modifica">
@@ -538,7 +586,8 @@
 
         function renderAdminProducts() {
             const container = document.getElementById('admin-products-list');
-            if (menuData.length === 0) {
+            if (!container) return;
+            if (!menuData || menuData.length === 0) {
                 container.innerHTML = `<p class="text-xs text-slate-400 italic">Crea prima una categoria.</p>`;
                 return;
             }
@@ -548,7 +597,7 @@
                     <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1.5">
                         <i class="fa-solid ${cat.icon} text-emerald-600"></i> ${escapeHtml(cat.category)}
                     </h3>`;
-                if (cat.items.length === 0) {
+                if (!cat.items || cat.items.length === 0) {
                     html += `<p class="text-xs text-slate-400 italic px-1 mb-2">Nessun prodotto.</p>`;
                 } else {
                     cat.items.forEach(item => {
@@ -580,6 +629,7 @@
         function renderIconPicker(currentIcon) {
             selectedIcon = currentIcon || AVAILABLE_ICONS[0];
             const picker = document.getElementById('icon-picker');
+            if (!picker) return;
             picker.innerHTML = AVAILABLE_ICONS.map(icon => `
                 <button type="button" onclick="selectIcon('${icon}')" data-icon="${icon}"
                     class="icon-option w-full aspect-square rounded-lg border flex items-center justify-center text-slate-600 transition ${icon === selectedIcon ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
@@ -656,7 +706,7 @@
             const descInput = document.getElementById('product-desc-input');
             const priceInput = document.getElementById('product-price-input');
 
-            if (menuData.length === 0) {
+            if (!menuData || menuData.length === 0) {
                 sendOrderText('Crea prima una categoria!');
                 return;
             }
@@ -668,6 +718,7 @@
             if (itemId !== null) {
                 let foundItem = null, foundCatIdx = -1;
                 menuData.forEach((cat, ci) => {
+                    if (!cat.items) return;
                     const it = cat.items.find(i => i.id === itemId);
                     if (it) { foundItem = it; foundCatIdx = ci; }
                 });
@@ -706,6 +757,7 @@
             if (itemId) {
                 let oldCatIdx = -1, oldItemIdx = -1;
                 menuData.forEach((cat, ci) => {
+                    if (!cat.items) return;
                     const ii = cat.items.findIndex(i => i.id === Number(itemId));
                     if (ii >= 0) { oldCatIdx = ci; oldItemIdx = ii; }
                 });
@@ -720,6 +772,7 @@
                     }
                 }
             } else {
+                if (!menuData[catIdx].items) menuData[catIdx].items = [];
                 const newId = generateNewId();
                 menuData[catIdx].items.push({ id: newId, name: name, description: desc, price: price });
             }
@@ -732,6 +785,7 @@
         function deleteProduct(itemId) {
             let catIdx = -1, itemIdx = -1;
             menuData.forEach((cat, ci) => {
+                if (!cat.items) return;
                 const ii = cat.items.findIndex(i => i.id === itemId);
                 if (ii >= 0) { catIdx = ci; itemIdx = ii; }
             });
@@ -747,7 +801,12 @@
 
         function generateNewId() {
             let maxId = 0;
-            menuData.forEach(cat => cat.items.forEach(i => { if (i.id > maxId) maxId = i.id; }));
+            if (menuData) {
+                menuData.forEach(cat => {
+                    if (!cat.items) return;
+                    cat.items.forEach(i => { if (i.id > maxId) maxId = i.id; });
+                });
+            }
             return maxId + 1;
         }
 
