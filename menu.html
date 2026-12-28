@@ -7,8 +7,8 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Bar Afterlife - Menu Digitale</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="Logo2.png?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="Logo2.png?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="Logo2.png?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" href="Logo2.png?v=4">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -39,13 +39,6 @@
     <script>
         const WHATSAPP_NUMBER = '393661413115';
         const ADMIN_PASSWORD = 'admin123';
-
-        const firebaseConfig = {
-            databaseURL: 'https://barafterlife99-default-rtdb.europe-west1.firebasedatabase.app/'
-        };
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
-        const menuRef = db.ref('bar_afterlife/menu');
 
         const PAYMENT_METHODS = {
             revolut: { label: 'Revolut', icon: 'fa-bolt', linkBase: 'https://revolut.me/gaetanb2pm', supportsAmount: false, amountFormat: 'path' },
@@ -95,51 +88,19 @@
             }
         ];
 
-        let menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
-        let firebaseReady = false;
-
-        menuRef.on('value', (snapshot) => {
-            const val = snapshot.val();
-            if (val && Array.isArray(val) && val.length > 0) {
-                menuData = val;
-            } else {
-                menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
-                menuRef.set(menuData).catch(e => console.error('Init menu error', e));
-            }
-            firebaseReady = true;
-
-            if (typeof renderCategoriesNav === 'function') {
-                const clientView = document.getElementById('client-view');
-                const adminView = document.getElementById('admin-view');
-                if (clientView && !clientView.classList.contains('hidden')) {
-                    renderCategoriesNav();
-                    renderMenu();
-                    updateCartSummary();
-                } else if (adminView && !adminView.classList.contains('hidden')) {
-                    renderAdmin();
-                }
-            }
-        }, (error) => {
-            console.error('Firebase read error:', error);
-            sendOrderText('Errore connessione menu');
-        });
-
-        function saveMenu() {
-            if (!firebaseReady) {
-                sendOrderText('Attendi connessione...');
-                return;
-            }
-            menuRef.set(menuData).catch((e) => {
-                console.error('Errore salvataggio Firebase', e);
-                sendOrderText('Errore nel salvataggio!');
-            });
-        }
-
         const AVAILABLE_ICONS = [
             'fa-mug-hot', 'fa-bottle-water', 'fa-burger', 'fa-cookie-bite',
             'fa-pizza-slice', 'fa-wine-glass', 'fa-beer-mug-empty', 'fa-ice-cream',
             'fa-croissant', 'fa-martini-glass', 'fa-glass-water', 'fa-utensils'
         ];
+
+        // Stato globale
+        let menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
+        let firebaseReady = false;
+        let db = null;
+        let menuRef = null;
+        const cart = {};
+        let selectedIcon = 'fa-mug-hot';
     </script>
 
     <!-- VISTA CLIENTE -->
@@ -147,7 +108,7 @@
         <header class="bg-white shadow-sm sticky top-0 z-20 px-4 py-3 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div id="header-logo" class="w-14 h-14 rounded-full bg-emerald-600 flex items-center justify-center shadow-md overflow-hidden shrink-0">
-                    <img src="Logo2.png?v=3" alt="Logo" class="w-full h-full object-cover">
+                    <img src="Logo2.png?v=4" alt="Logo" class="w-full h-full object-cover">
                 </div>
                 <p id="header-status" class="text-xs text-emerald-600 font-medium flex items-center gap-1">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aperto
@@ -302,15 +263,73 @@
     </div>
 
     <script>
-        const cart = {};
-        let selectedIcon = 'fa-mug-hot';
-
+        // ============================================
+        // INIZIALIZZAZIONE (dopo che il DOM è pronto)
+        // ============================================
         document.addEventListener('DOMContentLoaded', () => {
+            // 1. Inizializza Firebase
+            try {
+                const firebaseConfig = {
+                    databaseURL: 'https://barafterlife99-default-rtdb.europe-west1.firebasedatabase.app/'
+                };
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                menuRef = db.ref('bar_afterlife/menu');
+            } catch (e) {
+                console.error('Errore inizializzazione Firebase:', e);
+                sendOrderText('Errore connessione Firebase');
+            }
+
+            // 2. Listener realtime (solo se Firebase è pronto)
+            if (menuRef) {
+                menuRef.on('value', (snapshot) => {
+                    const val = snapshot.val();
+                    if (val && Array.isArray(val) && val.length > 0) {
+                        menuData = val;
+                    } else {
+                        menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
+                        menuRef.set(menuData).catch(e => console.error('Init menu error', e));
+                    }
+                    firebaseReady = true;
+
+                    const clientView = document.getElementById('client-view');
+                    const adminView = document.getElementById('admin-view');
+                    if (clientView && !clientView.classList.contains('hidden')) {
+                        renderCategoriesNav();
+                        renderMenu();
+                        updateCartSummary();
+                    } else if (adminView && !adminView.classList.contains('hidden')) {
+                        renderAdmin();
+                    }
+                }, (error) => {
+                    console.error('Firebase read error:', error);
+                    sendOrderText('Errore connessione menu');
+                });
+            }
+
+            // 3. Render iniziale con il menu di default
             renderCategoriesNav();
             renderMenu();
             updateCartSummary();
         });
 
+        // ============================================
+        // SALVATAGGIO SU FIREBASE
+        // ============================================
+        function saveMenu() {
+            if (!firebaseReady || !menuRef) {
+                sendOrderText('Attendi connessione...');
+                return;
+            }
+            menuRef.set(menuData).catch((e) => {
+                console.error('Errore salvataggio Firebase', e);
+                sendOrderText('Errore nel salvataggio!');
+            });
+        }
+
+        // ============================================
+        // RENDER CLIENTE
+        // ============================================
         function renderCategoriesNav() {
             const nav = document.querySelector('#client-view nav');
             if (!nav) return;
@@ -417,6 +436,9 @@
             return null;
         }
 
+        // ============================================
+        // VAI ALLA PAGINA ORDINE
+        // ============================================
         function goToOrderPage() {
             if (Object.keys(cart).length === 0) {
                 sendOrderText('Aggiungi almeno un prodotto all\'ordine!');
@@ -427,9 +449,12 @@
                 total: window.cartTotal || 0
             };
             localStorage.setItem('currentOrder', JSON.stringify(orderData));
-            window.location.href = 'ordine.html?v=3';
+            window.location.href = 'ordine.html?v=4';
         }
 
+        // ============================================
+        // TOAST
+        // ============================================
         function sendOrderText(text) {
             const toast = document.getElementById('toast');
             toast.textContent = text;
@@ -438,9 +463,15 @@
             window._toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
         }
 
+        // ============================================
+        // MODAL INFO
+        // ============================================
         function openInfoModal() { document.getElementById('info-modal').classList.remove('hidden'); }
         function closeInfoModal() { document.getElementById('info-modal').classList.add('hidden'); }
 
+        // ============================================
+        // ADMIN: LOGIN / LOGOUT
+        // ============================================
         function openAdminLogin() {
             document.getElementById('admin-login-error').classList.add('hidden');
             document.getElementById('admin-password-input').value = '';
@@ -472,6 +503,9 @@
             updateCartSummary();
         }
 
+        // ============================================
+        // ADMIN: RENDER
+        // ============================================
         function renderAdmin() {
             renderAdminCategories();
             renderAdminProducts();
@@ -540,6 +574,9 @@
             container.innerHTML = html;
         }
 
+        // ============================================
+        // ADMIN: CATEGORIE
+        // ============================================
         function renderIconPicker(currentIcon) {
             selectedIcon = currentIcon || AVAILABLE_ICONS[0];
             const picker = document.getElementById('icon-picker');
@@ -608,6 +645,9 @@
             sendOrderText('Categoria eliminata');
         }
 
+        // ============================================
+        // ADMIN: PRODOTTI
+        // ============================================
         function openProductModal(itemId = null) {
             const modal = document.getElementById('product-modal');
             const title = document.getElementById('product-modal-title');
@@ -711,6 +751,9 @@
             return maxId + 1;
         }
 
+        // ============================================
+        // UTILITY
+        // ============================================
         function escapeHtml(str) {
             return String(str).replace(/[&<>"']/g, m => ({
                 '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
