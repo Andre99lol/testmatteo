@@ -7,8 +7,8 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Bar Afterlife</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="Logo2.png?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="Logo2.png?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="Logo2.png?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" href="Logo2.png?v=4">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -24,21 +24,25 @@
 </head>
 <body class="min-h-screen bg-slate-900 text-white antialiased">
 
+    <!-- Pulsante sole/luna fisso in alto a destra -->
+    <button id="theme-toggle"
+            onclick="toggleLogo()"
+            class="fixed top-4 right-4 z-50 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md flex items-center justify-center text-white text-xl shadow-lg transition"
+            aria-label="Cambia logo">
+        <i id="theme-icon" class="fa-solid fa-sun"></i>
+    </button>
+
     <!-- HERO -->
     <section class="relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
         <div class="absolute inset-0 z-0">
-            <img src="
-                logo.jpg  
-                " alt="Bar Afterlife" class="w-full h-full object-cover opacity-40">
+            <img id="bg-logo" src="logo.jpg" alt="Bar Afterlife" class="w-full h-full object-cover opacity-40">
             <div class="absolute inset-0 bg-slate-900/60"></div>
             <div class="absolute inset-0 bg-gradient-to-b from-slate-900/40 via-slate-900/50 to-slate-900"></div>
         </div>
 
         <div class="relative z-10 flex flex-col items-center justify-center text-center px-6 max-w-lg">
             <div class="w-20 h-20 rounded-full bg-emerald-600 flex items-center justify-center shadow-2xl overflow-hidden mb-6 ring-4 ring-white/10">
-                <img src="
-                logo.jpg 
-                    " alt="Logo" class="w-full h-full object-cover">
+                <img id="header-logo" src="logo.jpg" alt="Logo" class="w-full h-full object-cover">
             </div>
 
             <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight mb-3 drop-shadow-lg">
@@ -49,7 +53,7 @@
             </p>
 
             <!-- CTA → menu.html -->
-            <a href="menu.html?v=3"
+            <a href="menu.html?v=5"
                class="inline-flex items-center gap-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg px-8 py-4 rounded-2xl shadow-2xl transition active:scale-95">
                 <i class="fa-solid fa-bag-shopping"></i>
                 <span>Ordina Ora</span>
@@ -144,9 +148,7 @@
         <div class="max-w-3xl mx-auto flex flex-col items-center text-center gap-5">
             <div class="flex items-center gap-3">
                 <div class="w-12 h-12 rounded-full bg-emerald-600 flex items-center justify-center overflow-hidden">
-                    <img src="                        
-                            logo.jpg  
-                        " alt="Logo" class="w-full h-full object-cover">
+                    <img id="footer-logo" src="logo.jpg" alt="Logo" class="w-full h-full object-cover">
                 </div>
                 <span class="font-extrabold text-lg">Bar Afterlife</span>
             </div>
@@ -184,6 +186,41 @@
 
     <script>
         document.getElementById('anno').textContent = new Date().getFullYear();
+
+        // === Toggle logo giorno/notte ===
+        const LOGO_DAY = 'logo.jpg';
+        const LOGO_NIGHT = 'logo2.png';
+        const STORAGE_KEY = 'bar_afterlife_logo_variant';
+
+        // Applica la variante salvata (o default giorno)
+        function applyLogoVariant(isNight) {
+            const src = isNight ? LOGO_NIGHT : LOGO_DAY;
+            document.getElementById('bg-logo').src = src;
+            document.getElementById('header-logo').src = src;
+            document.getElementById('footer-logo').src = src;
+            const icon = document.getElementById('theme-icon');
+            if (icon) {
+                icon.className = isNight ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+            }
+        }
+
+        function toggleLogo() {
+            const current = localStorage.getItem(STORAGE_KEY);
+            const isNight = current === 'night';
+            const next = isNight ? 'day' : 'night';
+            localStorage.setItem(STORAGE_KEY, next);
+            applyLogoVariant(next === 'night');
+        }
+
+        // All'avvio: applica la variante salvata, se esiste
+        (function initLogo() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved === 'night') {
+                applyLogoVariant(true);
+            } else {
+                applyLogoVariant(false);
+            }
+        })();
     </script>
 </body>
 </html>
